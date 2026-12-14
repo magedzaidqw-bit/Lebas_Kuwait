@@ -235,6 +235,22 @@ const SUPABASE_URL_LEBAS_BOT = "https://tqoolqusffyciebfmmfk.supabase.co";
 const SUPABASE_ANON_KEY_LEBAS_BOT = "sb_publishable_-cwhn8vAGSqeKOPWnZvmOg_j76ruCR2";
 const sbLebasBot = supabase.createClient(SUPABASE_URL_LEBAS_BOT, SUPABASE_ANON_KEY_LEBAS_BOT);
 
+// جداول الطلبات في قاعدتي البوتين مغلقة على العامة، فنصل إليها عبر دالة cc-requests بجلسة الموظف.
+async function botRequests(baseUrl, query, method = 'GET') {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return { data: null, error: { message: 'انتهت الجلسة، سجّل الدخول من جديد' } };
+    const res = await fetch(`${baseUrl}/functions/v1/cc-requests?${query}`, {
+      method, headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) return { data: null, error: { message: body?.message || `خطأ ${res.status}` } };
+    return { data: body, error: null };
+  } catch (e) {
+    return { data: null, error: { message: e.message } };
+  }
+}
+
 let state = {
   tab: "manager",
   agents: null,
@@ -1127,16 +1143,8 @@ async function renderCallCenter(el) {
     el.innerHTML = `<div class="loading">جارِ تحميل الطلبات...</div>`;
     const todayStr0 = new Date().toISOString().split('T')[0];
     const [requestsRes, requestsLebasRes] = await Promise.all([
-      sbManaber
-        .from('requests')
-        .select('*, agents:assigned_agent_id(name,phone), governorates:governorate_id(name_ar)')
-        .order('id', { ascending: false })
-        .limit(80),
-      sbLebasBot
-        .from('requests')
-        .select('*, agents:assigned_agent_id(name,phone), governorates:governorate_id(name_ar)')
-        .order('id', { ascending: false })
-        .limit(50),
+      botRequests(SUPABASE_URL_MANABER, 'limit=80'),
+      botRequests(SUPABASE_URL_LEBAS_BOT, 'limit=50'),
     ]);
 
     // قاعدة بيانات المنابر صارت تحتوي نوعين من الطلبات (عمود request_type):
@@ -1344,8 +1352,8 @@ async function deleteRequest(r) {
   if (!r || state.profile.role !== 'manager') return;
   const ok = confirm(`هل أنت متأكد من حذف الطلب "${r.reference || ''}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`);
   if (!ok) return;
-  const client = r._db === 'lebas_bot' ? sbLebasBot : sbManaber;
-  const { error } = await client.from('requests').delete().eq('id', r.id);
+  const baseUrl = r._db === 'lebas_bot' ? SUPABASE_URL_LEBAS_BOT : SUPABASE_URL_MANABER;
+  const { error } = await botRequests(baseUrl, `id=${r.id}`, 'DELETE');
   if (error) { alert("تعذّر حذف الطلب: " + error.message); return; }
   state.callCenterLoaded = false;
   render();
