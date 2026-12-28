@@ -32,13 +32,28 @@ async function staff(req: Request): Promise<Staff | null> {
   return rows[0] ?? null;
 }
 
+// بوابة Supabase ترفض أحياناً مفتاح الخدمة نفسه لحظياً (PGRST303، رمز داخلي توقيته سابق لساعة القاعدة).
+// الرفض يقع قبل تنفيذ أي شيء، فإعادة المحاولة آمنة للقراءة والكتابة.
+async function dbFetch(url: string, init: RequestInit): Promise<Response> {
+  for (const wait of [400, 1200]) {
+    const r = await fetch(url, init);
+    if (r.status !== 401) return r;
+    console.warn("retry after 401", (await r.text()).slice(0, 120));
+    await new Promise((done) => setTimeout(done, wait));
+  }
+  return fetch(url, init);
+}
+
+// الأرقام العربية والفارسية في البحث تُقرأ كأنها كُتبت بالإنجليزية
+const latin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
 const day = (v: unknown) => (isDay(v) ? v : null);
 const num = (v: unknown) => (/^\d{1,15}$/.test(String(v ?? "")) ? Number(v) : null);
 
 // كل الحساب والكتابة في دوال القاعدة. رسائلها المكتوبة للمستخدم (P0001) تصل كما هي، وما عداها يُسجَّل ولا يُعرض
 async function rpc(name: string, args: unknown, db: Record<string, string>) {
-  const r = await fetch(`${DB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { ...db, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  const r = await dbFetch(`${DB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { ...db, "Content-Type": "application/json" }, body: JSON.stringify(args) });
   if (r.ok) return reply(await r.json());
   const e = await r.json().catch(() => null);
   if (e?.code === "P0001") return reply({ message: e.message }, 400);
@@ -58,8 +73,11 @@ Deno.serve(async (req: Request) => {
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
     if (view === "list") {
+      const raw = (params.get("q") || "").trim(), q = latin(raw).replace(/[^A-Za-z0-9-]/g, "").slice(0, 30);
+      // بحث لا يبقى منه رقم ولا مرجع لا يعني «اعرض الكل»
+      if (raw && !q) return reply({ rows: [], total: 0, page: 1, pageSize: 50 });
       return await rpc("cc_list", {
-        p_q: (params.get("q") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 30), p_gov: num(params.get("gov")), p_agent: num(params.get("agent")),
+        p_q: q, p_gov: num(params.get("gov")), p_agent: num(params.get("agent")),
         p_state: (params.get("state") || "").slice(0, 30), p_from: day(params.get("from")), p_to: day(params.get("to")),
         p_page: Math.min(Math.max(num(params.get("page")) || 1, 1), 10000),
       }, db);
@@ -88,7 +106,7 @@ Deno.serve(async (req: Request) => {
     if (req.method === "GET") {
       const limit = Math.min(Math.max(Number(params.get("limit")) || 50, 1), 100);
       const select = "*,agents:assigned_agent_id(name,phone),governorates:governorate_id(name_ar)";
-      const r = await fetch(`${DB_URL}/rest/v1/requests?select=${select}&order=id.desc&limit=${limit}`, { headers: db });
+      const r = await dbFetch(`${DB_URL}/rest/v1/requests?select=${select}&order=id.desc&limit=${limit}`, { headers: db });
       if (!r.ok) {
         console.error("read failed", r.status, await r.text());
         return reply({ message: "تعذّرت قراءة الطلبات" }, 500);
@@ -100,7 +118,7 @@ Deno.serve(async (req: Request) => {
       if (role !== "manager") return reply({ message: "الحذف للمدير فقط" }, 403);
       const id = params.get("id") || "";
       if (!/^\d+$/.test(id)) return reply({ message: "رقم غير صالح" }, 400);
-      const r = await fetch(`${DB_URL}/rest/v1/requests?id=eq.${id}`, { method: "DELETE", headers: db });
+      const r = await dbFetch(`${DB_URL}/rest/v1/requests?id=eq.${id}`, { method: "DELETE", headers: db });
       if (!r.ok) {
         console.error("delete failed", r.status, await r.text());
         return reply({ message: "تعذّر الحذف" }, 500);

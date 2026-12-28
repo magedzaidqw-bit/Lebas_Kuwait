@@ -306,6 +306,7 @@ function fmtKWD(n) { return `${Number(n).toFixed(3)} د.ك`; }
 function kuwaitDay(t) { return new Date(new Date(t).getTime() + 3 * 3600000).toISOString().slice(0,10); }
 function todayStr() { return kuwaitDay(Date.now()); }
 function addDays(d, n) { return new Date(Date.parse(d) + n * 86400000).toISOString().slice(0,10); }
+const signedPct = n => `\u2066${n > 0 ? '+' : ''}${n}%\u2069`; // الإشارة تبقى قبل الرقم داخل النص العربي
 function fmtDay(d, opts = { weekday: 'long', day: 'numeric', month: 'long' }) { return new Intl.DateTimeFormat('ar-KW-u-nu-latn', { timeZone: 'UTC', ...opts }).format(new Date(d)); }
 function fmtClock(t) { return new Intl.DateTimeFormat('ar-KW-u-nu-latn', { timeZone: 'Asia/Kuwait', hour: 'numeric', minute: '2-digit' }).format(new Date(t)); }
 function fmtN(n) { return Number(n).toLocaleString('en-US'); }
@@ -560,7 +561,7 @@ function renderLoginScreen() {
   content.innerHTML = `
     <div class="card" style="max-width:380px; margin:40px auto;">
       ${portalTitle ? `<button id="btn-back-landing" class="btn ghost" style="padding:6px 10px; font-size:12px; margin-bottom:14px;">‹ رجوع</button>` : ''}
-      <h2 style="text-align:center; font-size:20px; margin-bottom:4px;">${portalTitle ? `دخول ${portalTitle}` : 'دخول النظام'}</h2>
+      <h2 style="justify-content:center; text-align:center; font-size:20px; margin-bottom:4px;">${portalTitle ? `دخول ${portalTitle}` : 'دخول النظام'}</h2>
       <p class="hint" style="text-align:center;">لباس الكويت — شركة زيرو ويست</p>
       <div class="field"><label>الرقم المدني</label><input id="login-civil-id" inputmode="numeric" placeholder="مثال: 289010112233" dir="ltr" /></div>
       <div class="field"><label>كلمة المرور</label>${passwordFieldHTML('login-password', '••••••••')}</div>
@@ -597,7 +598,7 @@ function renderForcePasswordScreen() {
   document.getElementById('header-actions').innerHTML = '';
   content.innerHTML = `
     <div class="card" style="max-width:380px; margin:40px auto;">
-      <h2 style="text-align:center; font-size:20px; margin-bottom:4px;">تعيين كلمة مرور جديدة</h2>
+      <h2 style="justify-content:center; text-align:center; font-size:20px; margin-bottom:4px;">تعيين كلمة مرور جديدة</h2>
       <p class="hint" style="text-align:center;">هذا أول دخول لك، غيّر كلمة المرور قبل المتابعة</p>
       <div class="field"><label>كلمة المرور الجديدة</label>${passwordFieldHTML('new-password', '8 أحرف على الأقل')}</div>
       <div class="field"><label>تأكيد كلمة المرور</label>${passwordFieldHTML('confirm-password')}</div>
@@ -1259,12 +1260,12 @@ async function renderBotStats(force) {
       </div>
       ${state.botDaysError ? `<p class="bot-warn">تعذّر التحديث الآن، وهذه آخر أرقام وصلت.</p>` : ''}
       <div class="trend ${s.trend}"><b><span aria-hidden="true">${t.icon}</span> ${t.text}</b>
-        <span>${s.change === null ? '' : `${fmtN(s.last7)} طلباً في آخر 7 أيام مكتملة، مقابل ${fmtN(s.prev7)} في السبعة التي قبلها (${s.change > 0 ? '+' : ''}${s.change}%)`}</span></div>
+        <span>${s.change === null ? '' : `${fmtN(s.last7)} طلباً في آخر 7 أيام مكتملة، مقابل ${fmtN(s.prev7)} في السبعة التي قبلها (${signedPct(s.change)})`}</span></div>
       <div class="stat-row" style="margin-bottom:18px;">
         <div class="stat"><div class="label">اليوم حتى الآن</div><div class="value">${fmtN(s.today)}</div><div class="sub">من ${fmtN(s.todayCustomers)} عميلاً</div></div>
         <div class="stat"><div class="label">أمس</div><div class="value">${fmtN(s.yesterday)}</div><div class="sub">يوم كامل</div></div>
         <div class="stat"><div class="label">المتوسط اليومي</div><div class="value">${fmtN((s.last7 / 7).toFixed(1))}</div><div class="sub">آخر 7 أيام مكتملة</div></div>
-        <div class="stat"><div class="label">هذا الشهر</div><div class="value">${fmtN(s.month)}</div><div class="sub">${monthDiff === null ? 'منذ أول الشهر' : `${monthDiff > 0 ? '+' : ''}${monthDiff}% عن الفترة نفسها من الشهر الماضي`}</div></div>
+        <div class="stat"><div class="label">هذا الشهر</div><div class="value">${fmtN(s.month)}</div><div class="sub">${monthDiff === null ? 'منذ أول الشهر' : `${signedPct(monthDiff)} عن الفترة نفسها من الشهر الماضي`}</div></div>
       </div>
       <div class="bot-head">
         <h3>الطلبات يوماً بيوم</h3>
@@ -1299,7 +1300,7 @@ async function renderBotStats(force) {
       plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl', callbacks: {
         title: i => fmtDay(i[0].label) + (i[0].label === today ? ' (لم يكتمل)' : ''),
         label: c => c.raw === null ? '' : `${c.dataset.label}: ${c.dataset.type === 'line' ? c.raw.toFixed(1) : c.raw}` } } },
-      scales: { x: { reverse: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: innerWidth < 600 ? 5 : 10, color: '#6E6656', callback(v) { return fmtDay(this.getLabelForValue(v), { day: 'numeric', month: 'numeric' }); } } },
+      scales: { x: { reverse: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: innerWidth < 600 ? 5 : 10, color: '#6E6656', callback(v) { return fmtDay(this.getLabelForValue(v), { day: 'numeric', month: 'short' }); } } },
         y: { position: 'right', beginAtZero: true, border: { display: false }, grid: { color: '#EFE7D4' }, ticks: { precision: 0, maxTicksLimit: 6, color: '#6E6656' } } } },
   });
 }
@@ -1433,13 +1434,13 @@ function renderCallCenter(el) {
       <div><label for="cc-to">إلى يوم عمل</label><input type="date" id="cc-to" value="${esc(f.to)}" required /></div>
       <div class="cc-quick">
         <button class="btn ghost" data-quick="0">اليوم</button><button class="btn ghost" data-quick="1">أمس</button>
-        <button class="btn ghost" data-quick="next">أيام قادمة</button><button class="btn ghost" data-quick="7">آخر 7 أيام</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
+        <button class="btn ghost" data-quick="next">أيام قادمة</button><button class="btn ghost" data-quick="7">7 أيام مع اليوم</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
         <button class="btn ghost" id="btn-refresh-cc">تحديث</button><button class="btn" id="btn-print-cc">🖨 طباعة الكشف</button>
       </div>
     </div>
     <div id="cc-list"><div class="card"><div class="loading">جارِ تحميل الطلبات...</div></div></div>`;
   const val = id => document.getElementById(id).value;
-  const apply = () => { Object.assign(f, { q: val('cc-q').trim(), gov: val('cc-gov'), agent: val('cc-agent'), state: val('cc-state'), from: val('cc-from'), to: val('cc-to'), page: 1 }); f.sel.clear(); loadCcList(); };
+  const apply = () => { Object.assign(f, { q: normalizeDigits(val('cc-q')).trim(), gov: val('cc-gov'), agent: val('cc-agent'), state: val('cc-state'), from: val('cc-from'), to: val('cc-to'), page: 1 }); f.sel.clear(); loadCcList(); };
   let timer;
   document.getElementById('cc-q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => document.getElementById('cc-q') && apply(), 350); };
   ['cc-gov', 'cc-agent', 'cc-state', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).onchange = apply);
@@ -1618,12 +1619,12 @@ function printBotStats() {
   const W = 720, H = 190, mx = Math.max(5, ...list.map(d => by[d]?.n || 0)), step = (W - 34) / range, y = n => H - 24 - n / mx * (H - 44);
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="عدد الطلبات يوماً بيوم" font-family="Cairo, Tahoma" font-size="10" fill="#58595B">
     ${[0, .5, 1].map(k => Math.round(mx * k)).map(n => `<line x1="0" x2="${W - 30}" y1="${y(n)}" y2="${y(n)}" stroke="#DDE2D6"/><text x="${W - 12}" y="${y(n) + 3}" text-anchor="middle">${n}</text>`).join('')}
-    ${list.map((d, i) => { const n = by[d]?.n || 0, x = W - 34 - (i + 1) * step; return `<rect x="${x + step * .14}" y="${y(n)}" width="${step * .72}" height="${H - 24 - y(n)}" rx="1.5" fill="${d === today ? '#C5E2A8' : '#7DC242'}"/>${range <= 30 ? `<text x="${x + step / 2}" y="${y(n) - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#4A4A52">${n || ''}</text>` : ''}${i % Math.ceil(range / 10) === 0 ? `<text x="${x + step / 2}" y="${H - 8}" text-anchor="middle">${fmtDay(d, { day: 'numeric', month: 'numeric' })}</text>` : ''}`; }).join('')}</svg>`;
+    ${list.map((d, i) => { const n = by[d]?.n || 0, x = W - 34 - (i + 1) * step; return `<rect x="${x + step * .14}" y="${y(n)}" width="${step * .72}" height="${H - 24 - y(n)}" rx="1.5" fill="${d === today ? '#C5E2A8' : '#7DC242'}"/>${range <= 30 ? `<text x="${x + step / 2}" y="${y(n) - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#4A4A52">${n || ''}</text>` : ''}${i % Math.ceil(range / 10) === 0 ? `<text x="${x + step / 2}" y="${H - 8}" text-anchor="middle">${fmtDay(d, { day: 'numeric', month: 'short' })}</text>` : ''}`; }).join('')}</svg>`;
   const rows = [...list].reverse().map(d => [esc(fmtDay(d)) + (d === today ? ' (لم يكتمل)' : ''), by[d]?.n || 0, by[d]?.customers || 0]), half = Math.ceil(rows.length / 2), heads = ['اليوم', 'الطلبات', 'العملاء'];
   return LebasReport.print({ title: 'تقرير الطلبات اليومي', sub: 'طلبات لباس شراء الواردة من بوت واتساب', by: printedBy(),
     meta: [['الفترة', `${fmtDay(list[0], { day: 'numeric', month: 'long', year: 'numeric' })} إلى ${fmtDay(today, { day: 'numeric', month: 'long', year: 'numeric' })}`], ['البيانات حتى', fmtClock(now)]],
     kpis: [['طلبات الفترة', fmtN(total), `${range} يوماً`], ['المتوسط اليومي', (s.last7 / 7).toFixed(1), 'آخر 7 أيام مكتملة'], ['أعلى يوم', fmtN(by[best]?.n || 0), fmtDay(best)], ['اليوم حتى الآن', fmtN(s.today), `أمس ${fmtN(s.yesterday)}`]],
-    body: `<div class="lr-note">${TREND[s.trend].text}${s.change === null ? '' : `: ${fmtN(s.last7)} طلباً في آخر 7 أيام مكتملة، مقابل ${fmtN(s.prev7)} في السبعة التي قبلها (${s.change > 0 ? '+' : ''}${s.change}%)`}</div>
+    body: `<div class="lr-note">${TREND[s.trend].text}${s.change === null ? '' : `: ${fmtN(s.last7)} طلباً في آخر 7 أيام مكتملة، مقابل ${fmtN(s.prev7)} في السبعة التي قبلها (${signedPct(s.change)})`}</div>
       <h2>الطلبات يوماً بيوم</h2>${svg}<h2>حسب المحافظة</h2>${LebasReport.bars(Object.entries(gov).sort((a, b) => b[1] - a[1]).map(([g, n]) => [g, n, `${fmtN(n)} (${Math.round(n / total * 100)}%)`]))}
       <h2>الأرقام اليومية</h2><div class="lr-two">${LebasReport.table(heads, rows.slice(0, half))}${LebasReport.table(heads, rows.slice(half))}</div>`, internal: false });
 }
@@ -1920,7 +1921,7 @@ function renderManager(el) {
             <div class="metrics">
               <div><div class="m-label">كغم</div><div class="m-value">${b.kg.toFixed(1)}</div></div>
               <div><div class="m-label">طلبات</div><div class="m-value">${b.orders}</div></div>
-              <div><div class="m-label">المتبقي</div><div class="m-value" style="color:${b.remaining>0?'var(--amber-text)':'#8FCB69'}">${fmtKWD(b.remaining)}</div></div>
+              <div><div class="m-label">المتبقي</div><div class="m-value" style="color:${b.remaining>0?'var(--amber-ink)':'#8FCB69'}">${fmtKWD(b.remaining)}</div></div>
               ${effHtml}
               <button class="btn ghost btn-odometer" data-agent-id="${a.id}" style="padding:6px 10px; font-size:12px;">⛽ العداد</button>
               <button class="btn ghost btn-edit-agent" data-agent-id="${a.id}" style="padding:6px 10px; font-size:12px;">✏️ تعديل</button>
@@ -2434,7 +2435,7 @@ function renderAccountant(el) {
           <div class="metrics">
             <div>مستحق: <b>${fmtKWD(b.owed)}</b></div>
             <div>مدفوع: <b style="color:#8FCB69;">${fmtKWD(b.paid)}</b></div>
-            <div>متبقٍ: <b style="color:${b.remaining>0?'var(--amber-text)':'#8FCB69'}">${fmtKWD(b.remaining)}</b></div>
+            <div>متبقٍ: <b style="color:${b.remaining>0?'var(--amber-ink)':'#8FCB69'}">${fmtKWD(b.remaining)}</b></div>
           </div>
         </div>`; }).join('')}
     </div>

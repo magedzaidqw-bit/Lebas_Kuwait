@@ -284,7 +284,7 @@ function vMe() {
 
 // ---------- النوافذ والنماذج ----------
 const dlg = $("#dlg");
-const inp = (n, t, v, a = "", h = "") => `<label class="${/data-w/.test(a) ? "w" : ""}">${t}${/required/.test(a) ? " *" : ""}<input name="${n}" value="${esc(v)}" ${a} />${h ? `<small>${h}</small>` : ""}</label>`;
+const inp = (n, t, v, a = "", h = "") => `<label class="${/data-w/.test(a) ? "w" : ""}">${t}${/required/.test(a) ? " *" : ""}<input name="${n}" value="${esc(v)}" ${a}${/type="date"/.test(a) && !v ? ' class="nil"' : ""} />${h ? `<small>${h}</small>` : ""}</label>`;
 const sel = (n, t, o, v, b, a = "") => `<label>${t}${/required/.test(a) ? " *" : ""}<select name="${n}" ${a}>${opts(o, v, b)}</select></label>`;
 const FILE = `accept="image/jpeg,image/png,image/webp,application/pdf"`;
 function form(titleText, body, submit, onSave) {
@@ -405,6 +405,7 @@ async function render() {
 }
 async function refresh() { await load(); await render(); }
 ACT.retry = () => location.reload();
+document.addEventListener("input", e => { if (e.target.type === "date") e.target.classList.toggle("nil", !e.target.value); });
 window.addEventListener("hashchange", () => {
   const h = location.hash.replace(/^#\/?/, ""); // فتح القسم من القائمة يبدأ بلا مرشحات سابقة
   if (h === "employees") Object.assign(ui.emp, { q: "", dep: "", status: "", mode: "" }); if (h === "documents") ui.doc = { q: "", type: "", level: "" }; if (h === "assets") ui.ast = { q: "", cat: "", status: "" };
