@@ -1496,13 +1496,13 @@ async function renderAgentsDay(focus) {
     document.getElementById('ad-retry').onclick = () => renderAgentsDay(); return;
   }
   const manager = state.profile.role === 'manager', A = R.agents, n = s => A.filter(a => !a.leave && a.status === s).length, off = R.off;
-  const left = n('none'), sum = [n('present') + n('late') && `${n('present') + n('late')} حضروا`, n('late') && `منهم ${n('late')} متأخر`, n('absent') && `${n('absent')} غائب`, A.some(a => a.leave) && `${A.filter(a => a.leave).length} في إجازة`, left && !off && `${left} لم يُسجّل`].filter(Boolean).join('، ');
+  const left = A.filter(a => !a.leave && !a.rest && a.status === 'none').length, sum = [n('present') + n('late') && `${n('present') + n('late')} حضروا`, n('late') && `منهم ${n('late')} متأخر`, n('absent') && `${n('absent')} غائب`, A.some(a => a.leave) && `${A.filter(a => a.leave).length} في إجازة`, left && !off && `${left} لم يُسجّل`].filter(Boolean).join('، ');
   const open = state.adOpen ?? (!A.length || (left > 0 && !off));
   box.innerHTML = `<details class="card ad" ${open ? 'open' : ''}><summary><b>دوام المناديب${day === R.today ? ' اليوم' : ''}</b><span>${A.length ? (off ? `${esc(R.holiday || 'إجازة أسبوعية')}${sum ? `، ${sum}` : ''}` : sum) : 'لا مناديب مسجلون'}</span></summary>
     <div class="ad-head"><label for="ad-day">اليوم</label><input type="date" id="ad-day" value="${day}" max="${R.today}" required /><span class="hint-inline">${longDay(day)}</span>${A.length ? `<button class="btn ghost" id="ad-print" ${A.some(a => a.bot) ? 'disabled' : ''}>🖨 طباعة</button>` : ''}</div>
     ${!A.length ? `<div class="empty">أضف المناديب في الموارد البشرية أولاً، ليظهروا هنا وتُسجّل الكول سنتر حضورهم.${manager ? '<br><a class="btn" href="hr.html#/employees" style="margin-top:12px; display:inline-block; text-decoration:none;">فتح الموارد البشرية</a>' : ''}</div>` : A.map(a => `
     <div class="ad-row" data-id="${a.id}"><div class="ad-name"><b>${esc(a.name)}</b><small data-work>${a.bot ? 'جارِ عدّ طلباته...' : manager ? '' : 'لم يُربط باسمه في البوت، فلا تظهر طلباته'}</small>
-      ${a.note ? `<small>ملاحظة: ${esc(a.note)}</small>` : ''}${a.at ? `<small>سجّله ${esc(a.by || '')} ${fmtClock(a.at)}</small>` : ''}</div>
+      ${a.rest && !off ? '<small>يوم راحته</small>' : ''}${a.excused ? '<small>غياب بعذر مقبول</small>' : ''}${a.note ? `<small>ملاحظة: ${esc(a.note)}</small>` : ''}${a.at ? `<small>سجّله ${esc(a.by || '')} ${fmtClock(a.at)}</small>` : ''}</div>
       ${a.leave ? '<span class="ad-leave">في إجازة معتمدة</span>' : `<div class="ad-marks" role="group" aria-label="حضور ${esc(a.name)}">${Object.entries(MARK).map(([k, t]) => `<button class="m-${k}" data-mark="${k}" aria-pressed="${a.status === k}" ${R.editable ? '' : 'disabled'}>${t}</button>`).join('')}<button class="m-note" data-note ${R.editable ? '' : 'disabled'}>ملاحظة</button></div>`}
       ${manager && !a.bot ? `<label class="ad-link">اسمه في البوت <select data-link><option value="">اختر ليظهر عدد طلباته</option></select></label>` : ''}</div>`).join('')}
     ${!R.editable && A.length ? '<p class="hint-inline">مضى أكثر من ثلاثة أيام، فالتصحيح من الموارد البشرية.</p>' : ''}</details>`;
