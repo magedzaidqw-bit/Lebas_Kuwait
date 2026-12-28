@@ -198,6 +198,8 @@ begin
   elsif r.kind = 'home' then perform public.hr_recalc(r.employee_id, r.day, r.end_day);
   elsif r.kind = 'excuse' then
     if exists (select 1 from public.hr_attendance where employee_id = r.employee_id and day = r.day and status in ('present','late')) then raise exception 'سُجّل حضوره في هذا اليوم، فلا غياب يُعذر'; end if;
+    -- ما كان مسجلاً قبل العذر، ليعود إن أُلغي
+    update public.hr_requests set result = jsonb_build_object('was', coalesce((select status from public.hr_attendance where employee_id = r.employee_id and day = r.day), 'none')) where id = p_id;
     insert into public.hr_attendance (employee_id, day, status, source, recorded_by, excused, excuse_note) values (r.employee_id, r.day, 'absent', 'fix', public.hr_me(), true, r.reason)
     on conflict (employee_id, day) do update set status = 'absent', excused = true, excuse_note = excluded.excuse_note, updated_at = now();
   elsif r.kind = 'certificate' then
@@ -298,7 +300,7 @@ begin
   update public.hr_requests set status = 'cancelled', decided_by = public.hr_me(), decided_at = now(), decision_note = nullif(btrim(p_note), '') where id = p_id;
   if r.status = 'approved' then
     if r.kind in ('permission','home') then perform public.hr_recalc(r.employee_id, r.day, coalesce(r.end_day, r.day));
-    elsif r.kind = 'excuse' then update public.hr_attendance set excused = false, excuse_note = null, updated_at = now() where employee_id = r.employee_id and day = r.day; end if;
+    elsif r.kind = 'excuse' then update public.hr_attendance set status = r.result->>'was', excused = false, excuse_note = null, updated_at = now() where employee_id = r.employee_id and day = r.day and status = 'absent' and excused; end if;
   end if;
 end $$;
 -- رأي المدير المباشر: يرى الأيام والأوقات، ولا يرى نوع الإجازة ولا سببها ولا الشهادات ولا البيانات

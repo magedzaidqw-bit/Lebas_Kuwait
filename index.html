@@ -1386,7 +1386,7 @@ function openDayModal() {
   const { start, agents } = state.botDays, today = todayStr(); let seq = 0, last = null;
   const m = openModal('حسم طلبات اليوم', `<form>
     <p style="margin:0 0 14px;">سجّل أولاً الملغي والمرفوض والمؤجل. ثم اضغط الزر، فيصير كل ما بقي من طلبات اليوم منفّذاً.</p>
-    <div class="st-opts"><div><label for="dy-d">يوم العمل</label><input type="date" id="dy-d" value="${today}" min="${start}" max="${today}" required /></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;"><div><label for="dy-d">يوم العمل</label><input type="date" id="dy-d" value="${today}" min="${start}" max="${today}" required /></div>
     <div><label for="dy-a">المندوب</label><select id="dy-a"><option value="">كل المناديب</option>${agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div></div>
     <p class="m-err" role="alert"></p>
     <div class="modal-actions"><button class="btn" type="submit" style="flex:1;" disabled>جارِ العد...</button><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
