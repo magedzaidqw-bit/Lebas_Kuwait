@@ -72,6 +72,12 @@ Deno.serve(async (req: Request) => {
     const view = req.method === "GET" ? params.get("view") : null;
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
+    if (view === "leads") {
+      return await rpc("cc_leads", {
+        p_from: day(params.get("from")), p_to: day(params.get("to")), p_kind: (params.get("kind") || "").slice(0, 10), p_open: params.get("open") === "1",
+        p_page: Math.min(Math.max(num(params.get("page")) || 1, 1), 10000),
+      }, db);
+    }
     if (view === "list") {
       const raw = (params.get("q") || "").trim(), q = latin(raw).replace(/[^A-Za-z0-9-]/g, "").slice(0, 30);
       // بحث لا يبقى منه رقم ولا مرجع لا يعني «اعرض الكل»
@@ -91,6 +97,14 @@ Deno.serve(async (req: Request) => {
         return await rpc("cc_set_status", {
           p_ids: ids, p_day: day(b.day), p_agent: num(b.agent), p_max_id: num(b.max_id), p_status: String(b.status ?? ""),
           p_reason: b.reason ? String(b.reason).slice(0, 120) : null, p_to: day(b.to), p_by_id: me.id, p_by: me.full_name || role, p_role: role,
+          p_note: b.note ? String(b.note).slice(0, 300) : null,
+        }, db);
+      }
+      if (b?.action === "lead") {
+        if (!/^\d{6,20}$/.test(String(b.phone ?? "")) || isNaN(Date.parse(b.seen))) return reply({ message: "رقم غير صالح" }, 400);
+        return await rpc("cc_lead_save", {
+          p_phone: String(b.phone), p_seen: String(b.seen), p_result: String(b.result ?? "").slice(0, 120), p_note: b.note ? String(b.note).slice(0, 300) : null,
+          p_by_id: me.id, p_by: me.full_name || role, p_role: role,
         }, db);
       }
       if (b?.action === "settings") {
