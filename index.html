@@ -81,7 +81,7 @@
   }
   .tab-btn {
     display: flex; align-items: center; gap: 6px;
-    padding: 11px 18px; border: none; cursor: pointer;
+    padding: 11px 11px; border: none; cursor: pointer;
     font-size: 14px; font-weight: 600; white-space: nowrap;
     background: transparent; color: var(--ink-faint);
     font-family: inherit; border-bottom: 3px solid transparent;
@@ -124,6 +124,46 @@
   .btn:disabled { background: var(--paper-soft); color: var(--ink-faint); border: 1.5px solid var(--stitch); cursor: not-allowed; }
   .btn.full { width: 100%; }
   .btn.ghost { background: transparent; border: 1.5px solid var(--stitch); color: var(--ink-soft); }
+
+  .stat .sub { font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+  .card h3 { margin: 0; font-size: 14px; font-weight: 800; }
+  .hint-inline { font-size: 12px; color: var(--ink-soft); }
+  .bot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+  .bot-head h2 { margin: 0; } .bot-head h2, .bot-head h3 { flex: 1; min-width: 180px; }
+  .bot-warn { background: var(--amber-bg); color: var(--amber-ink); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 12px; }
+  .trend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: var(--paper-soft); font-size: 13px; }
+  .trend b { font-size: 15px; } .trend.up { background: #E3EDDC; } .trend.up b { color: var(--green-deep); }
+  .trend.down { background: var(--red-bg); } .trend.down b { color: var(--red-ink); }
+  .seg { display: flex; border: 1.5px solid var(--stitch); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; font: 700 12px inherit; font-family: inherit; color: var(--ink-soft); padding: 8px 12px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--green); color: #fff; }
+  .bot-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+  .bot-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; }
+  .bot-legend i.line { height: 2px; width: 16px; background: #B07A12; vertical-align: 4px; }
+  .gov-row { display: grid; grid-template-columns: 92px 1fr 48px 40px; gap: 10px; align-items: center; font-size: 13px; padding: 5px 0; }
+  .gov-row i { display: block; height: 12px; background: var(--green); border-radius: 4px 0 0 4px; } .gov-row small { color: var(--ink-soft); }
+  #bot-table { margin-top: 16px; } #bot-table summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green-deep); padding: 8px 0; }
+  .ops > summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 14px 18px; margin-bottom: 14px; background: var(--paper-soft); border: 1px solid var(--stitch); border-radius: 12px; }
+  .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .quick-links > * { display: block; text-align: right; text-decoration: none; background: var(--paper); border: 1px solid var(--stitch); border-radius: 12px; padding: 13px 15px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .quick-links > *:hover { border-color: var(--green); } .quick-links span { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
+  .cc-filters { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 12px; align-items: end; }
+  .cc-filters input[type=date]:invalid:not(:focus)::-webkit-datetime-edit { opacity: 0; } /* تلميح التاريخ الفارغ يظهر معكوس الحروف بالعربية */
+  .cc-quick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .cc-quick .btn { padding: 8px 14px; font-size: 13px; } .cc-quick #btn-refresh-cc { margin-inline-start: auto; }
+  .cc-table td { vertical-align: top; } .cc-table small { display: block; color: var(--ink-soft); } .cc-table a { color: var(--green-deep); font-weight: 700; } .cc-table .btn { padding: 6px 11px; font-size: 12px; }
+  .cc-pages { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; font-size: 13px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .quick-links > *:focus-visible, .seg button:focus-visible, .btn:focus-visible, .tab-btn:focus-visible, .door-btn:focus-visible, summary:focus-visible { outline: 3px solid var(--green-bright); outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .quick-links { gap: 8px; } .quick-links > * { padding: 11px 6px; text-align: center; font-size: 12px; } .quick-links span { font-size: 11px; } .quick-links .opt { display: none; } .stat-row .stat { min-width: calc(50% - 5px); }
+    .cc-filters { grid-template-columns: 1fr 1fr; } .cc-filters .wide, .cc-filters .wide + div { grid-column: 1 / -1; }
+    .cc-table, .cc-table tbody { display: block; } .cc-table thead { display: none; }
+    .cc-table tr { display: block; border: 1px solid var(--stitch); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+    .cc-table td { display: flex; justify-content: space-between; gap: 14px; border: 0; padding: 5px 0; text-align: left; }
+    .cc-table td::before { content: attr(data-l); color: var(--ink-soft); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .cc-table td.acts::before { content: none; } .cc-table td.acts .btn { width: 100%; }
+    .gov-row { grid-template-columns: 82px 1fr 40px 36px; gap: 8px; }
+  }
 
   .pill-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
   .pill-toggle button {
@@ -228,20 +268,14 @@ const ZEROWASTE_LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAABBmlD
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const SUPABASE_URL_MANABER = "https://ftnyqyfielkjzrriaprj.supabase.co";
-const SUPABASE_ANON_KEY_MANABER = "sb_publishable_5tAkoo93o2HHFvWesy0kjw_JuQNf3Om";
-const sbManaber = supabase.createClient(SUPABASE_URL_MANABER, SUPABASE_ANON_KEY_MANABER);
-
 const SUPABASE_URL_LEBAS_BOT = "https://tqoolqusffyciebfmmfk.supabase.co";
-const SUPABASE_ANON_KEY_LEBAS_BOT = "sb_publishable_-cwhn8vAGSqeKOPWnZvmOg_j76ruCR2";
-const sbLebasBot = supabase.createClient(SUPABASE_URL_LEBAS_BOT, SUPABASE_ANON_KEY_LEBAS_BOT);
 
-// جداول الطلبات في قاعدتي البوتين مغلقة على العامة، فنصل إليها عبر دالة cc-requests بجلسة الموظف.
-async function botRequests(baseUrl, query, method = 'GET') {
+// جدول طلبات بوت لباس مغلق على العامة، فنصل إليه عبر دالة cc-requests بجلسة الموظف.
+async function botRequests(query, method = 'GET') {
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return { data: null, error: { message: 'انتهت الجلسة، سجّل الدخول من جديد' } };
-    const res = await fetch(`${baseUrl}/functions/v1/cc-requests?${query}`, {
+    const res = await fetch(`${SUPABASE_URL_LEBAS_BOT}/functions/v1/cc-requests?${query}`, {
       method, headers: { Authorization: `Bearer ${session.access_token}` },
     });
     const body = await res.json().catch(() => null);
@@ -266,7 +300,13 @@ let state = {
 };
 
 function fmtKWD(n) { return `${Number(n).toFixed(3)} د.ك`; }
-function todayStr() { return new Date().toISOString().slice(0,10); }
+// اليوم بتوقيت الكويت (UTC+3)، لا بتوقيت غرينتش الذي يتأخر ثلاث ساعات بعد منتصف الليل
+function kuwaitDay(t) { return new Date(new Date(t).getTime() + 3 * 3600000).toISOString().slice(0,10); }
+function todayStr() { return kuwaitDay(Date.now()); }
+function addDays(d, n) { return new Date(Date.parse(d) + n * 86400000).toISOString().slice(0,10); }
+function fmtDay(d, opts = { weekday: 'long', day: 'numeric', month: 'long' }) { return new Intl.DateTimeFormat('ar-KW-u-nu-latn', { timeZone: 'UTC', ...opts }).format(new Date(d)); }
+function fmtClock(t) { return new Intl.DateTimeFormat('ar-KW-u-nu-latn', { timeZone: 'Asia/Kuwait', hour: 'numeric', minute: '2-digit' }).format(new Date(t)); }
+function fmtN(n) { return Number(n).toLocaleString('en-US'); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // Builds a password <input> with a 👁 show/hide toggle button. Call wirePasswordToggles(container)
@@ -443,8 +483,8 @@ async function loadProfileAndProceed(email) {
 
     // If they came in through a specific door, that door must match their real role —
     // a supervisor account logging in via "بوابة المحاسب" should be rejected, not silently redirected.
-    if (state.selectedPortal && data.role !== state.selectedPortal) {
-      state.authError = `هذا الحساب مسجّل كـ "${roleLabel(data.role)}"، وليس "${roleLabel(state.selectedPortal)}". ادخل من البوابة الصحيحة، أو تواصل مع المدير إذا كنت تظن أن هذا خطأ.`;
+    if (state.selectedPortal && data.role !== state.selectedPortal && !(state.selectedPortal === 'hr' && data.role !== 'partner')) {
+      state.authError = `هذا الحساب مسجّل كـ "${roleLabel(data.role)}"، وليس "${state.selectedPortal === 'hr' ? 'الموارد البشرية' : roleLabel(state.selectedPortal)}". ادخل من البوابة الصحيحة، أو تواصل مع المدير إذا كنت تظن أن هذا خطأ.`;
       state.profile = null;
       await sb.auth.signOut();
       state.authView = 'login';
@@ -480,10 +520,11 @@ function renderLanding() {
 
   const doors = [
     { id: "manager", label: "بوابة المدير", icon: "📊" },
+    { id: "call_center", label: "بوابة الكول سنتر", icon: "📞" },
+    { id: "hr", label: "الموارد البشرية", icon: "👥" },
     { id: "agent", label: "بوابة المندوب", icon: "🚚" },
     { id: "supervisor", label: "بوابة المشرف", icon: "🏬" },
     { id: "accountant", label: "بوابة المحاسب", icon: "🧮" },
-    { id: "call_center", label: "بوابة الكول سنتر", icon: "📞" },
   ];
   content.innerHTML = `
     <div style="max-width:420px; margin:30px auto 0;">
@@ -513,7 +554,7 @@ function renderLoginScreen() {
   document.getElementById('header-actions').innerHTML = '';
   document.getElementById('banner-slot').innerHTML = '';
   document.getElementById('error-slot').innerHTML = '';
-  const portalTitle = state.selectedPortal ? roleLabel(state.selectedPortal) : null;
+  const portalTitle = state.selectedPortal === 'hr' ? 'الموارد البشرية' : state.selectedPortal ? roleLabel(state.selectedPortal) : null;
   content.innerHTML = `
     <div class="card" style="max-width:380px; margin:40px auto;">
       ${portalTitle ? `<button id="btn-back-landing" class="btn ghost" style="padding:6px 10px; font-size:12px; margin-bottom:14px;">‹ رجوع</button>` : ''}
@@ -731,6 +772,12 @@ function agentName(id) {
 
 // ---------- render shell ----------
 function render() {
+  if (state.authView === 'app' && state.selectedPortal === 'hr') {
+    state.selectedPortal = null;
+    sessionStorage.setItem('lebas_unlocked', state.profile.id);
+    location.href = 'hr.html';
+    return;
+  }
   if (state.authView === 'landing') { renderLanding(); return; }
   if (state.authView === 'login') { renderLoginScreen(); return; }
   if (state.authView === 'force_password') { renderForcePasswordScreen(); return; }
@@ -738,12 +785,12 @@ function render() {
 
   const allTabs = [
     { id: "manager", label: "بوابة المدير", icon: "📊" },
+    { id: "call_center", label: "بوابة الكول سنتر", icon: "📞" },
+    { id: "treasury", label: "الخزينة", icon: "🏦" },
+    { id: "reports", label: "التقارير والرسوم البيانية", icon: "📈" },
     { id: "agent", label: "بوابة المندوب", icon: "🚚" },
     { id: "supervisor", label: "بوابة المشرف", icon: "🏬" },
     { id: "accountant", label: "بوابة المحاسب", icon: "🧮" },
-    { id: "reports", label: "التقارير والرسوم البيانية", icon: "📈" },
-    { id: "treasury", label: "الخزينة", icon: "🏦" },
-    { id: "call_center", label: "بوابة الكول سنتر", icon: "📞" },
   ];
   const role = state.profile ? state.profile.role : 'manager';
   const tabs = allTabs.filter(t => {
@@ -787,7 +834,7 @@ function render() {
     ? `<div class="error-banner"><span>⚠️ ${esc(state.error)}</span><button onclick="loadAll()" class="btn ghost" style="padding:6px 10px;">إعادة المحاولة</button></div>`
     : '';
 
-  const empty = state.agents && state.agents.length === 0 && state.collections.length === 0;
+  const empty = role === 'manager' && state.agents && state.agents.length === 0 && state.collections.length === 0;
   document.getElementById('banner-slot').innerHTML = empty ? `
     <div class="banner">
       <div class="left"><span style="font-size:20px;">✨</span>
@@ -1142,213 +1189,210 @@ async function renderTreasury(el) {
   };
 }
 
-async function renderCallCenter(el) {
-  if (!state.callCenterLoaded) {
-    el.innerHTML = `<div class="loading">جارِ تحميل الطلبات...</div>`;
-    const todayStr0 = new Date().toISOString().split('T')[0];
-    const [requestsRes, requestsLebasRes] = await Promise.all([
-      botRequests(SUPABASE_URL_MANABER, 'limit=80'),
-      botRequests(SUPABASE_URL_LEBAS_BOT, 'limit=50'),
-    ]);
-
-    // قاعدة بيانات المنابر صارت تحتوي نوعين من الطلبات (عمود request_type):
-    // "مشروع لباس" (اختاره العميل من رقم المنابر نفسه) أو "جمعية المنابر" (تبرع فعلي).
-    // نصنّف كل صف حسب نوعه الفعلي، بغض النظر عن أي قاعدة بيانات هو محفوظ فيها.
-    // _db يحدد قاعدة البيانات الفعلية (للحذف/التعديل)، source يحدد التصنيف المعروض (لباس / المنابر).
-    const rawManaber = (requestsRes.data || []).map(r => ({
-      ...r,
-      _db: 'manaber',
-      source: r.request_type === 'مشروع لباس' ? 'لباس' : 'المنابر',
-    }));
-    const rawLebasBot = (requestsLebasRes.data || []).map(r => ({
-      ...r,
-      _db: 'lebas_bot',
-      source: 'لباس',
-    }));
-    const allRequests = [...rawManaber, ...rawLebasBot];
-
-    // نحسب "المتأخرة" محليًا من نفس البيانات بدل الاعتماد على view overdue_requests
-    // (اللي لا يميّز نوع الطلب داخل قاعدة المنابر، ولا موجود أصلاً بقاعدة لباس المنفصلة).
-    state.callCenterOverdue = allRequests
-      .filter(r => r.assigned_date && r.assigned_date < todayStr0 && r.status !== 'completed' && r.status !== 'تم الاستلام')
-      .map(r => {
-        const days = Math.floor((Date.now() - new Date(r.assigned_date).getTime()) / 86400000);
-        return {
-          ...r,
-          customer_name: r.name || '',
-          agent_name: r.agents?.name || '',
-          agent_phone: r.agents?.phone || '',
-          days_late: days,
-        };
-      });
-
-    const now = Date.now();
-    state.callCenterRequests = allRequests.filter(r => {
-      if (r.status !== 'completed' && r.status !== 'تم الاستلام') return true;
-      if (!r.completed_at) return true;
-      const hoursSinceCompleted = (now - new Date(r.completed_at).getTime()) / 3600000;
-      return hoursSinceCompleted < 24;
-    });
-    state.callCenterError = requestsRes.error || requestsLebasRes.error || null;
-    state.callCenterLoaded = true;
-    render();
-    return;
-  }
-
-  if (state.callCenterError) {
-    el.innerHTML = `<div class="card"><div class="empty">⚠️ تعذّر تحميل بيانات التبرعات: ${esc(state.callCenterError.message || '')}</div></div>`;
-    return;
-  }
-
-  if (!state.ccFilters) state.ccFilters = { gov: '', agent: '', date: '' };
-  const f = state.ccFilters;
-  if (!state.ccSubTab) state.ccSubTab = 'المنابر';
-
-  const overdueAll = state.callCenterOverdue || [];
-  const requestsAll = state.callCenterRequests || [];
-
-  // فصل تام حسب المصدر — كل تبويب فرعي يشتغل فقط على بياناته
-  const overdueSrc = overdueAll.filter(r => r.source === state.ccSubTab);
-  const requestsAllSrc = requestsAll.filter(r => r.source === state.ccSubTab);
-
-  const overdue = overdueSrc;
-  const requests = requestsAllSrc.filter(r => {
-    if (f.gov && (r.governorates?.name_ar || '') !== f.gov) return false;
-    if (f.agent && (r.agents?.name || '') !== f.agent) return false;
-    if (f.date && (r.assigned_date || '') !== f.date) return false;
-    return true;
-  });
-
-  function sourceBadge(source) {
-    const isManaber = source === 'المنابر';
-    const bg = isManaber ? '#eaf2fb' : '#eafaf1';
-    const color = isManaber ? '#1a5fa8' : '#1a8a4a';
-    return `<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:800; background:${bg}; color:${color};">${esc(source || '—')}</span>`;
-  }
-
-  // قوائم الخيارات الفريدة (من بيانات التبويب الفرعي الحالي فقط)
-  const govOptions = [...new Set(requestsAllSrc.map(r => r.governorates?.name_ar).filter(Boolean))].sort();
-  const agentOptions = [...new Set(requestsAllSrc.map(r => r.agents?.name).filter(Boolean))].sort();
-
-  const overdueHtml = overdue.length === 0
-    ? `<div class="card"><div class="empty">✅ لا توجد طلبات متأخرة حاليًا.</div></div>`
-    : overdue.map((r, i) => `
-        <div class="card" style="border-color:#c0392b; background:#fdf1ef;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <div>
-              <div style="font-weight:800;">${esc(r.customer_name || '')} — ${esc(r.reference || '')}</div>
-              <div style="font-size:13px; color:var(--ink-soft);">${esc(r.address || '')}</div>
-              <div style="font-size:13px; margin-top:4px;">المندوب: ${esc(r.agent_name || '—')}</div>
-            </div>
-            <div style="text-align:left;">
-              <div style="color:#c0392b; font-weight:800; font-size:13px;">متأخر ${r.days_late} يوم</div>
-              ${r.agent_phone ? `<a href="tel:${esc(r.agent_phone)}" class="btn" style="margin-top:6px; display:inline-block; padding:6px 12px; font-size:12px;">📞 اتصال بالمندوب</a>` : ''}
-              ${state.profile.role === 'manager' ? `<button class="btn ghost btn-cc-overdue-delete" data-idx="${i}" style="margin-top:6px; margin-right:6px; display:inline-block; padding:6px 12px; font-size:12px; color:var(--red-ink); border-color:var(--red-border);">🗑️ حذف</button>` : ''}
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-  const todayStr = new Date().toISOString().split('T')[0];
-  function rowColorFor(r) {
-    if (r.status === 'completed' || r.status === 'تم الاستلام') return '#e8f5e9'; // أخضر فاتح — تم الاستلام
-    if (r.assigned_date && r.assigned_date < todayStr) return '#fdecea'; // أحمر فاتح — متأخر
-    if (r.assigned_date === todayStr) return '#fff8e1'; // أصفر/برتقالي فاتح — اليوم
-    return 'transparent';
-  }
-
-  const filtersHtml = `
-    <div class="card" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:12px;">
-      <div>
-        <label style="display:block; font-size:12px; margin-bottom:4px;">المحافظة</label>
-        <select id="cc-f-gov" style="padding:6px;">
-          <option value="">الكل</option>
-          ${govOptions.map(g => `<option value="${esc(g)}" ${f.gov === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
-        </select>
-      </div>
-      <div>
-        <label style="display:block; font-size:12px; margin-bottom:4px;">المندوب</label>
-        <select id="cc-f-agent" style="padding:6px;">
-          <option value="">الكل</option>
-          ${agentOptions.map(a => `<option value="${esc(a)}" ${f.agent === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}
-        </select>
-      </div>
-      <div>
-        <label style="display:block; font-size:12px; margin-bottom:4px;">الموعد</label>
-        <input type="date" id="cc-f-date" value="${esc(f.date)}" style="padding:6px;" />
-      </div>
-      <button class="btn ghost" id="cc-f-reset" style="padding:6px 12px;">✖ مسح الفلاتر</button>
-    </div>
-  `;
-
-  const requestsHtml = requests.length === 0
-    ? `<div class="card"><div class="empty">لا توجد طلبات مطابقة للفلاتر.</div></div>`
-    : `<div class="card" style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:13px;">
-          <thead>
-            <tr style="text-align:right; border-bottom:2px solid var(--stitch);">
-              <th style="padding:8px;">المرجع</th>
-              <th style="padding:8px;">العميل</th>
-              <th style="padding:8px;">المحافظة</th>
-              <th style="padding:8px;">المندوب</th>
-              <th style="padding:8px;">الموعد</th>
-              <th style="padding:8px;">الحالة</th>
-              <th style="padding:8px;">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${requests.map((r, i) => `
-              <tr style="border-bottom:1px solid var(--stitch); background:${rowColorFor(r)};">
-                <td style="padding:8px;">${esc(r.reference || '')}</td>
-                <td style="padding:8px;">${esc(r.name || '')}</td>
-                <td style="padding:8px;">${esc(r.governorates?.name_ar || '')}</td>
-                <td style="padding:8px;">${esc(r.agents?.name || '—')}</td>
-                <td style="padding:8px;">${esc(r.assigned_date || '')}</td>
-                <td style="padding:8px;">${esc(r.status || '')}</td>
-                <td style="padding:8px; white-space:nowrap;">
-                  <button class="btn ghost btn-cc-details" data-idx="${i}" style="padding:5px 8px; font-size:11px;">👁️ تفاصيل</button>
-                  ${r.agents?.phone ? `<button class="btn ghost btn-cc-notify" data-idx="${i}" style="padding:5px 8px; font-size:11px; margin-right:4px;">📲 إبلاغ المندوب</button>` : ''}
-                  ${state.profile.role === 'manager' ? `<button class="btn ghost btn-cc-delete" data-idx="${i}" style="padding:5px 8px; font-size:11px; margin-right:4px; color:var(--red-ink); border-color:var(--red-border);">🗑️ حذف</button>` : ''}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>`;
-
-  const manaberCount = requestsAll.filter(r => r.source === 'المنابر').length;
-  const lebasCount = requestsAll.filter(r => r.source === 'لباس').length;
-
-  el.innerHTML = `
-    <div class="sub-tabs" style="display:flex; gap:8px; margin-bottom:14px;">
-      <button class="btn ${state.ccSubTab === 'المنابر' ? '' : 'ghost'} cc-subtab-btn" data-src="المنابر" style="padding:8px 18px;">${sourceBadge('المنابر')} طلبات المنابر (${manaberCount})</button>
-      <button class="btn ${state.ccSubTab === 'لباس' ? '' : 'ghost'} cc-subtab-btn" data-src="لباس" style="padding:8px 18px;">${sourceBadge('لباس')} طلبات لباس (${lebasCount})</button>
-    </div>
-    <h3 style="margin:4px 0 10px;">🔴 الطلبات المتأخرة — ${esc(state.ccSubTab)}</h3>
-    ${overdueHtml}
-    <h3 style="margin:20px 0 10px;">📋 كل الطلبات — ${esc(state.ccSubTab)} (آخر 50)</h3>
-    <button class="btn ghost" id="btn-refresh-cc" style="margin-bottom:10px;">🔄 تحديث</button>
-    ${filtersHtml}
-    ${requestsHtml}
-  `;
-  document.querySelectorAll('.cc-subtab-btn').forEach(b => b.onclick = () => {
-    state.ccSubTab = b.dataset.src;
-    state.ccFilters = { gov: '', agent: '', date: '' };
-    render();
-  });
-  document.getElementById('btn-refresh-cc').onclick = () => {
-    state.callCenterLoaded = false;
-    render();
-  };
-  document.getElementById('cc-f-gov').onchange = (e) => { state.ccFilters.gov = e.target.value; render(); };
-  document.getElementById('cc-f-agent').onchange = (e) => { state.ccFilters.agent = e.target.value; render(); };
-  document.getElementById('cc-f-date').onchange = (e) => { state.ccFilters.date = e.target.value; render(); };
-  document.getElementById('cc-f-reset').onclick = () => { state.ccFilters = { gov: '', agent: '', date: '' }; render(); };
-  document.querySelectorAll('.btn-cc-details').forEach(b => b.onclick = () => openRequestDetailsModal(requests[Number(b.dataset.idx)]));
-  document.querySelectorAll('.btn-cc-notify').forEach(b => b.onclick = () => notifyAgentWithRequestDetails(requests[Number(b.dataset.idx)]));
-  document.querySelectorAll('.btn-cc-delete').forEach(b => b.onclick = () => deleteRequest(requests[Number(b.dataset.idx)]));
-  document.querySelectorAll('.btn-cc-overdue-delete').forEach(b => b.onclick = () => deleteRequest(overdue[Number(b.dataset.idx)]));
+// ---------- طلبات بوت لباس: الأعداد اليومية (المدير والكول سنتر) ----------
+async function loadBotDays(force) {
+  if (!force && state.botDays && Date.now() - state.botDaysAt < 60000) return;
+  const { data, error } = await botRequests(`view=days&from=${addDays(todayStr(), -119)}`);
+  state.botDaysError = error || (data && Array.isArray(data.days) ? null : { message: 'ردّ غير متوقع من الخادم' });
+  if (!state.botDaysError) { state.botDays = data; state.botDaysAt = Date.now(); }
 }
+
+// يحسب ما يعرضه المدير. اليوم الجاري غير مكتمل، فلا يدخل في أي مقارنة.
+function botSummary(days, today) {
+  const by = Object.fromEntries(days.map(x => [x.d, x]));
+  const n = d => by[d]?.n || 0;
+  const sum = (from, count) => { let t = 0; for (let i = 0; i < count; i++) t += n(addDays(from, i)); return t; };
+  const last7 = sum(addDays(today, -7), 7), prev7 = sum(addDays(today, -14), 7);
+  const change = prev7 ? Math.round((last7 - prev7) / prev7 * 100) : null;
+  const dayNo = Number(today.slice(8)), monthStart = today.slice(0,8) + '01';
+  const prevMonthStart = addDays(monthStart, -1).slice(0,8) + '01';
+  const prevLen = Math.round((Date.parse(monthStart) - Date.parse(prevMonthStart)) / 86400000);
+  return { today: n(today), todayCustomers: by[today]?.customers || 0, yesterday: n(addDays(today, -1)), last7, prev7, change,
+    month: sum(monthStart, dayNo), done: dayNo - 1, monthDone: sum(monthStart, dayNo - 1), prevMonthDone: sum(prevMonthStart, Math.min(dayNo - 1, prevLen)),
+    trend: change === null ? 'none' : change >= 10 ? 'up' : change <= -10 ? 'down' : 'flat' };
+}
+
+const TREND = {
+  up: { icon: '▲', text: 'الطلبات في ارتفاع' }, down: { icon: '▼', text: 'الطلبات في انخفاض' },
+  flat: { icon: '●', text: 'الطلبات مستقرة' }, none: { icon: '●', text: 'لا تكفي البيانات للمقارنة بعد' },
+};
+
+function botErrorHtml(error, retryId) {
+  return `<div class="card"><div class="empty">⚠️ تعذّر تحميل طلبات البوت: ${esc(error.message || '')}<br><button class="btn ghost" id="${retryId}" style="margin-top:12px;">إعادة المحاولة</button></div></div>`;
+}
+
+let botChart = null;
+async function renderBotStats(force) {
+  const box = document.getElementById('bot-stats');
+  if (!box) return;
+  if (!state.botDays) box.innerHTML = `<div class="card"><div class="loading">جارِ تحميل طلبات البوت...</div></div>`;
+  await loadBotDays(force);
+  if (!box.isConnected) return;
+  if (botChart) { botChart.destroy(); botChart = null; }
+  if (state.botDaysError && !state.botDays) {
+    box.innerHTML = botErrorHtml(state.botDaysError, 'bot-retry');
+    document.getElementById('bot-retry').onclick = () => renderBotStats(true);
+    return;
+  }
+  const { days, now } = state.botDays, today = kuwaitDay(now), s = botSummary(days, today), t = TREND[s.trend];
+  const range = state.botRange || 30, by = Object.fromEntries(days.map(x => [x.d, x]));
+  const list = Array.from({ length: range }, (_, i) => addDays(today, i - range + 1));
+  const values = list.map(d => by[d]?.n || 0);
+  const avg = list.map(d => d === today ? null : Array.from({ length: 7 }, (_, i) => by[addDays(d, -i)]?.n || 0).reduce((a, b) => a + b) / 7);
+  const gov = {};
+  list.forEach(d => Object.entries(by[d]?.gov || {}).forEach(([g, n]) => { gov[g] = (gov[g] || 0) + n; }));
+  const govRows = Object.entries(gov).sort((a, b) => b[1] - a[1]), total = values.reduce((a, b) => a + b, 0);
+  const monthDiff = s.prevMonthDone && s.done ? Math.round((s.monthDone - s.prevMonthDone) / s.prevMonthDone * 100) : null;
+  const open = document.getElementById('bot-table')?.open;
+
+  box.innerHTML = `
+    <section class="card" aria-label="طلبات بوت لباس">
+      <div class="bot-head">
+        <h2>📥 طلبات لباس شراء من البوت</h2>
+        <span class="hint-inline">حتى ${fmtClock(now)}</span>
+        <button class="btn ghost" id="bot-refresh" style="padding:7px 12px; font-size:12px;">تحديث</button>
+      </div>
+      ${state.botDaysError ? `<p class="bot-warn">تعذّر التحديث الآن، وهذه آخر أرقام وصلت.</p>` : ''}
+      <div class="trend ${s.trend}"><b><span aria-hidden="true">${t.icon}</span> ${t.text}</b>
+        <span>${s.change === null ? '' : `${fmtN(s.last7)} طلباً في آخر 7 أيام مكتملة، مقابل ${fmtN(s.prev7)} في السبعة التي قبلها (${s.change > 0 ? '+' : ''}${s.change}%)`}</span></div>
+      <div class="stat-row" style="margin-bottom:18px;">
+        <div class="stat"><div class="label">اليوم حتى الآن</div><div class="value">${fmtN(s.today)}</div><div class="sub">من ${fmtN(s.todayCustomers)} عميلاً</div></div>
+        <div class="stat"><div class="label">أمس</div><div class="value">${fmtN(s.yesterday)}</div><div class="sub">يوم كامل</div></div>
+        <div class="stat"><div class="label">المتوسط اليومي</div><div class="value">${fmtN((s.last7 / 7).toFixed(1))}</div><div class="sub">آخر 7 أيام مكتملة</div></div>
+        <div class="stat"><div class="label">هذا الشهر</div><div class="value">${fmtN(s.month)}</div><div class="sub">${monthDiff === null ? 'منذ أول الشهر' : `${monthDiff > 0 ? '+' : ''}${monthDiff}% عن الفترة نفسها من الشهر الماضي`}</div></div>
+      </div>
+      <div class="bot-head">
+        <h3>الطلبات يوماً بيوم</h3>
+        <div class="seg" role="group" aria-label="المدة">${[14, 30, 90].map(n => `<button data-range="${n}" aria-pressed="${range === n}">${n} يوماً</button>`).join('')}</div>
+      </div>
+      <div class="bot-legend"><span><i style="background:#3F6B2C"></i>عدد الطلبات</span><span><i style="background:#A9BF9D"></i>اليوم، لم يكتمل</span><span><i class="line"></i>متوسط 7 أيام</span></div>
+      <div style="height:250px; position:relative;"><canvas id="bot-chart" role="img" aria-label="رسم أعمدة لعدد الطلبات في آخر ${range} يوماً، والأرقام في الجدول أسفله"></canvas></div>
+      <h3 style="margin-top:20px;">حسب المحافظة، آخر ${range} يوماً</h3>
+      ${govRows.length ? govRows.map(([g, n]) => `<div class="gov-row"><span>${esc(g)}</span><div><i style="width:${n / govRows[0][1] * 100}%"></i></div><b>${fmtN(n)}</b><small>${Math.round(n / total * 100)}%</small></div>`).join('') : `<div class="empty">لا طلبات في هذه المدة.</div>`}
+      <details id="bot-table" ${open ? 'open' : ''}><summary>جدول الأرقام اليومية</summary>
+        <div style="max-height:320px; overflow:auto;"><table><thead><tr><th>اليوم</th><th>الطلبات</th><th>العملاء</th></tr></thead><tbody>
+          ${[...list].reverse().map(d => `<tr><td>${fmtDay(d)}${d === today ? ' (لم يكتمل)' : ''}</td><td>${by[d]?.n || 0}</td><td>${by[d]?.customers || 0}</td></tr>`).join('')}
+        </tbody></table></div>
+        <button class="btn ghost" id="bot-csv" style="margin-top:10px;">تنزيل الجدول (Excel)</button>
+      </details>
+    </section>`;
+  document.getElementById('bot-refresh').onclick = e => { e.target.disabled = true; e.target.textContent = 'جارِ التحديث...'; renderBotStats(true); };
+  box.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { state.botRange = Number(b.dataset.range); renderBotStats(); });
+  document.getElementById('bot-csv').onclick = () => {
+    const names = Object.keys(gov);
+    csvDownload(`طلبات_لباس_اليومية_${today}.csv`, [['التاريخ', 'الطلبات', 'العملاء', ...names], ...list.map(d => [d, by[d]?.n || 0, by[d]?.customers || 0, ...names.map(g => by[d]?.gov[g] || 0)])]);
+  };
+  if (!window.Chart) return; // الجدول يكفي إن لم تُحمَّل مكتبة الرسم
+  Chart.defaults.font.family = 'Cairo, Tahoma, sans-serif';
+  botChart = new Chart(document.getElementById('bot-chart'), {
+    data: { labels: list, datasets: [
+      { type: 'line', label: 'متوسط 7 أيام', data: avg, borderColor: '#B07A12', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .3 },
+      { type: 'bar', label: 'الطلبات', data: values, backgroundColor: list.map(d => d === today ? '#A9BF9D' : '#3F6B2C'), borderRadius: { topLeft: 4, topRight: 4 }, maxBarThickness: 22 },
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { rtl: true, textDirection: 'rtl', callbacks: {
+        title: i => fmtDay(i[0].label) + (i[0].label === today ? ' (لم يكتمل)' : ''),
+        label: c => c.raw === null ? '' : `${c.dataset.label}: ${c.dataset.type === 'line' ? c.raw.toFixed(1) : c.raw}` } } },
+      scales: { x: { reverse: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: innerWidth < 600 ? 5 : 10, color: '#6E6656', callback(v) { return fmtDay(this.getLabelForValue(v), { day: 'numeric', month: 'numeric' }); } } },
+        y: { position: 'right', beginAtZero: true, border: { display: false }, grid: { color: '#EFE7D4' }, ticks: { precision: 0, maxTicksLimit: 6, color: '#6E6656' } } } },
+  });
+}
+
+// ---------- الكول سنتر: كل طلبات بوت لباس شراء ----------
+function renderCallCenter(el) {
+  const f = state.cc || (state.cc = { q: '', gov: '', from: '', to: '', page: 1 });
+  el.innerHTML = `
+    <div id="cc-tiles"></div>
+    <div class="card cc-filters">
+      <div class="wide"><label for="cc-q">بحث برقم الهاتف أو المرجع</label><input id="cc-q" type="search" inputmode="search" dir="ltr" value="${esc(f.q)}" placeholder="5xxxxxxx" /></div>
+      <div><label for="cc-gov">المحافظة</label><select id="cc-gov"><option value="">كل المحافظات</option></select></div>
+      <div><label for="cc-from">من تاريخ</label><input type="date" id="cc-from" value="${esc(f.from)}" max="${todayStr()}" required /></div>
+      <div><label for="cc-to">إلى تاريخ</label><input type="date" id="cc-to" value="${esc(f.to)}" max="${todayStr()}" required /></div>
+      <div class="cc-quick">
+        <button class="btn ghost" data-quick="0">اليوم</button><button class="btn ghost" data-quick="1">أمس</button>
+        <button class="btn ghost" data-quick="7">آخر 7 أيام</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
+        <button class="btn" id="btn-refresh-cc">تحديث</button>
+      </div>
+    </div>
+    <div id="cc-list"><div class="card"><div class="loading">جارِ تحميل الطلبات...</div></div></div>`;
+  const val = id => document.getElementById(id).value;
+  const apply = () => { Object.assign(f, { q: val('cc-q').trim(), gov: val('cc-gov'), from: val('cc-from'), to: val('cc-to'), page: 1 }); loadCcList(); };
+  let timer;
+  document.getElementById('cc-q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => document.getElementById('cc-q') && apply(), 350); };
+  ['cc-gov', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).onchange = apply);
+  el.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
+    const k = b.dataset.quick, today = todayStr();
+    document.getElementById('cc-from').value = k === 'all' ? '' : k === '7' ? addDays(today, -6) : addDays(today, -Number(k));
+    document.getElementById('cc-to').value = k === 'all' ? '' : k === '7' ? today : addDays(today, -Number(k));
+    if (k === 'all') { document.getElementById('cc-q').value = ''; document.getElementById('cc-gov').value = ''; }
+    apply();
+  });
+  document.getElementById('btn-refresh-cc').onclick = () => { loadCcList(); loadCcTiles(true); };
+  loadCcTiles();
+  loadCcList();
+}
+
+async function loadCcTiles(force) {
+  await loadBotDays(force);
+  const box = document.getElementById('cc-tiles');
+  if (!box || !state.botDays) return;
+  const s = botSummary(state.botDays.days, kuwaitDay(state.botDays.now));
+  box.innerHTML = `<div class="stat-row">
+    <div class="stat"><div class="label">طلبات اليوم حتى الآن</div><div class="value">${fmtN(s.today)}</div></div>
+    <div class="stat"><div class="label">طلبات أمس</div><div class="value">${fmtN(s.yesterday)}</div></div>
+    <div class="stat"><div class="label">آخر 7 أيام مكتملة</div><div class="value">${fmtN(s.last7)}</div></div></div>`;
+  const sel = document.getElementById('cc-gov');
+  if (sel.options.length === 1) {
+    sel.insertAdjacentHTML('beforeend', (state.botDays.governorates || []).map(g => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join(''));
+    sel.value = state.cc.gov;
+  }
+}
+
+let ccSeq = 0;
+async function loadCcList(quiet) {
+  const f = state.cc, seq = ++ccSeq, box = document.getElementById('cc-list');
+  if (!box) return;
+  if (!quiet) box.style.opacity = .5;
+  const { data, error } = await botRequests('view=list&' + new URLSearchParams({ q: f.q, gov: f.gov, from: f.from, to: f.to, page: f.page }));
+  if (seq !== ccSeq || !box.isConnected) return; // وصل طلب أحدث
+  box.style.opacity = 1;
+  if (error || !Array.isArray(data?.rows)) {
+    if (quiet) return;
+    box.innerHTML = botErrorHtml(error || { message: 'ردّ غير متوقع من الخادم' }, 'cc-retry');
+    document.getElementById('cc-retry').onclick = () => loadCcList();
+    return;
+  }
+  const rows = data.rows, pages = Math.max(1, Math.ceil(data.total / data.pageSize)), manager = state.profile.role === 'manager';
+  if (f.page > pages) { f.page = pages; return loadCcList(quiet); }
+  const today = todayStr(), yesterday = addDays(today, -1);
+  const when = t => { const d = kuwaitDay(t); return `${d === today ? 'اليوم' : d === yesterday ? 'أمس' : fmtDay(d, { day: 'numeric', month: 'long', ...(d.slice(0,4) !== today.slice(0,4) && { year: 'numeric' }) })}، ${fmtClock(t)}`; };
+  box.innerHTML = `
+    <div class="card">
+      <div class="bot-head"><h2>📋 طلبات لباس شراء</h2><span class="hint-inline" id="cc-total">${fmtN(data.total)} طلباً</span></div>
+      ${rows.length === 0 ? `<div class="empty">لا توجد طلبات مطابقة.</div>` : `
+      <table class="cc-table"><thead><tr><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>وقت الاستلام</th><th>المندوب</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
+        ${rows.map((r, i) => `<tr>
+          <td data-l="وقت الطلب">${esc(when(r.created_at))}</td>
+          <td data-l="المرجع"><bdi>${esc(r.reference || '—')}</bdi></td>
+          <td data-l="هاتف العميل">${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : '—'}</td>
+          <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${esc(r.address || 'بلا عنوان')}</small></span></td>
+          <td data-l="وقت الاستلام">${esc(r.pickup_time || '—')}</td>
+          <td data-l="المندوب">${esc(r.agents?.name || '—')}</td>
+          <td class="acts"><button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
+      </tbody></table>
+      <nav class="cc-pages" aria-label="صفحات الطلبات"><button class="btn ghost" id="cc-prev" ${f.page <= 1 ? 'disabled' : ''}>السابق</button><span>صفحة ${f.page} من ${pages}</span><button class="btn ghost" id="cc-next" ${f.page >= pages ? 'disabled' : ''}>التالي</button></nav>`}
+    </div>`;
+  box.querySelectorAll('[data-cc-details]').forEach(b => b.onclick = () => openRequestDetailsModal(rows[Number(b.dataset.ccDetails)]));
+  const go = n => { f.page += n; loadCcList(); box.scrollIntoView({ block: 'start' }); };
+  if (rows.length) { document.getElementById('cc-prev').onclick = () => go(-1); document.getElementById('cc-next').onclick = () => go(1); }
+}
+
+// الصفحة تبقى مفتوحة طوال الدوام: تتحدث الطلبات كل دقيقتين ما دامت ظاهرة
+setInterval(() => {
+  if (document.hidden || state.authView !== 'app' || document.querySelector('.modal-backdrop')) return;
+  if (state.tab === 'call_center') { loadCcList(true); loadCcTiles(true); }
+  else if (state.tab === 'manager') renderBotStats(true);
+}, 120000);
 
 // Manager-only: permanently removes a request. Restricted to the manager role because this
 // deletes real customer/order data, not just a local view — call-center staff can only view/notify.
@@ -1356,57 +1400,42 @@ async function deleteRequest(r) {
   if (!r || state.profile.role !== 'manager') return;
   const ok = confirm(`هل أنت متأكد من حذف الطلب "${r.reference || ''}" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`);
   if (!ok) return;
-  const baseUrl = r._db === 'lebas_bot' ? SUPABASE_URL_LEBAS_BOT : SUPABASE_URL_MANABER;
-  const { error } = await botRequests(baseUrl, `id=${r.id}`, 'DELETE');
+  const { error } = await botRequests(`id=${r.id}`, 'DELETE');
   if (error) { alert("تعذّر حذف الطلب: " + error.message); return; }
-  state.callCenterLoaded = false;
-  render();
+  loadCcList();
+  loadCcTiles(true);
 }
 
-// Shows every field the request actually carries (subject/notes/etc. included, whatever the
-// column is called) so the call-center agent can see the full picture, not just the summary columns.
 function openRequestDetailsModal(r) {
   if (!r) return;
-  const hidden = new Set(['agents', 'governorates', 'source', '_db']);
-  const labels = {
-    reference: 'المرجع', name: 'اسم العميل', phone: 'هاتف العميل', address: 'العنوان',
-    subject: 'الموضوع', topic: 'الموضوع', details: 'التفاصيل', notes: 'ملاحظات', note: 'ملاحظة',
-    description: 'الوصف', comment: 'ملاحظة', assigned_date: 'الموعد', status: 'الحالة',
-    created_at: 'تاريخ الإنشاء', completed_at: 'تاريخ الإنجاز', request_type: 'نوع الطلب (بقاعدة المنابر)',
-  };
-  const rowsHtml = Object.entries(r)
-    .filter(([k, v]) => !hidden.has(k) && v !== null && v !== '')
-    .map(([k, v]) => `
-      <div style="display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--stitch);">
-        <span style="color:var(--ink-soft); font-size:12px; font-weight:700; white-space:nowrap;">${esc(labels[k] || k)}</span>
-        <span style="font-size:13px; font-weight:600; text-align:left;">${esc(String(v))}</span>
-      </div>`).join('');
+  const row = (label, value) => `
+      <div style="display:flex; justify-content:space-between; gap:14px; padding:9px 0; border-bottom:1px dashed var(--stitch);">
+        <span style="color:var(--ink-soft); font-size:12px; font-weight:700; white-space:nowrap;">${label}</span>
+        <span style="font-size:13px; font-weight:600; text-align:left;"><bdi>${esc(value || '—')}</bdi></span>
+      </div>`;
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
   backdrop.innerHTML = `
-    <div class="modal">
-      <div class="modal-head"><h3>📋 تفاصيل الطلب — ${esc(r.reference || '')}</h3><button id="m-close">×</button></div>
-      <div style="display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--stitch);">
-        <span style="color:var(--ink-soft); font-size:12px; font-weight:700;">المصدر</span>
-        <span style="font-size:13px; font-weight:600;">${esc(r.source || '—')}</span>
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--stitch);">
-        <span style="color:var(--ink-soft); font-size:12px; font-weight:700;">المندوب</span>
-        <span style="font-size:13px; font-weight:600;">${esc(r.agents?.name || '—')}${r.agents?.phone ? ` — ${esc(r.agents.phone)}` : ''}</span>
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--stitch);">
-        <span style="color:var(--ink-soft); font-size:12px; font-weight:700;">المحافظة</span>
-        <span style="font-size:13px; font-weight:600;">${esc(r.governorates?.name_ar || '—')}</span>
-      </div>
-      ${rowsHtml}
-      <div class="modal-actions" style="margin-top:16px;">
-        ${r.agents?.phone ? `<button class="btn" id="m-notify" style="flex:1;">📲 إبلاغ المندوب</button>` : ''}
-        ${state.profile.role === 'manager' ? `<button class="btn ghost" id="m-delete" style="flex:1; color:var(--red-ink); border-color:var(--red-border);">🗑️ حذف الطلب</button>` : ''}
+    <div class="modal" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">
+      <div class="modal-head"><h3>📋 الطلب <bdi>${esc(r.reference || '')}</bdi></h3><button id="m-close" aria-label="إغلاق">×</button></div>
+      ${row('وقت الطلب', `${fmtDay(kuwaitDay(r.created_at))}، ${fmtClock(r.created_at)}`)}
+      ${row('هاتف العميل', r.phone)}
+      ${row('المحافظة', r.governorates?.name_ar)}
+      ${row('العنوان', r.address)}
+      ${row('وقت الاستلام المفضل', r.pickup_time)}
+      ${row('المندوب', r.agents?.name)}
+      ${row('هاتف المندوب', r.agents?.phone)}
+      ${row('الحالة', r.status)}
+      <div class="modal-actions" style="margin-top:16px; flex-wrap:wrap;">
+        ${r.agents?.phone ? `<button class="btn" id="m-notify" style="flex:1;">إبلاغ المندوب بواتساب</button>` : ''}
+        ${state.profile.role === 'manager' ? `<button class="btn ghost" id="m-delete" style="flex:1; color:var(--red-ink); border-color:var(--red-border);">حذف الطلب</button>` : ''}
         <button class="btn ghost" id="m-cancel" style="flex:1;">إغلاق</button>
       </div>
     </div>`;
   document.body.appendChild(backdrop);
-  const close = () => backdrop.remove();
+  const close = () => { backdrop.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc_);
   backdrop.querySelector('#m-close').onclick = close;
   backdrop.querySelector('#m-cancel').onclick = close;
   backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
@@ -1416,24 +1445,18 @@ function openRequestDetailsModal(r) {
   if (deleteBtn) deleteBtn.onclick = async () => { close(); await deleteRequest(r); };
 }
 
-// Sends the agent a WhatsApp message with the order's reference, customer, location, and any
-// extra details/notes the request carries — so a request with special instructions actually reaches them.
+// يفتح واتساب برسالة جاهزة للمندوب، والموظف هو من يرسلها
 function notifyAgentWithRequestDetails(r) {
   if (!r || !r.agents?.phone) { alert('لا يوجد رقم هاتف مسجّل لهذا المندوب.'); return; }
-  const lines = [
-    `📋 تفاصيل طلب`,
+  const text = encodeURIComponent([
+    `📋 طلب لباس شراء`,
     `المرجع: ${r.reference || '—'}`,
-    `العميل: ${r.name || '—'}`,
+    `هاتف العميل: ${r.phone || '—'}`,
     `المحافظة: ${r.governorates?.name_ar || '—'}`,
-    `الموعد: ${r.assigned_date || '—'}`,
-  ];
-  const detailLabels = { subject: 'الموضوع', topic: 'الموضوع', details: 'التفاصيل', notes: 'ملاحظات', note: 'ملاحظة', description: 'الوصف', comment: 'ملاحظة', address: 'العنوان', phone: 'هاتف العميل' };
-  Object.keys(detailLabels).forEach(k => {
-    if (r[k]) lines.push(`${detailLabels[k]}: ${r[k]}`);
-  });
-  const text = encodeURIComponent(lines.join('\n'));
-  const phone = String(r.agents.phone).replace(/[^0-9]/g, '');
-  window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+    `العنوان: ${r.address || '—'}`,
+    `وقت الاستلام: ${r.pickup_time || '—'}`,
+  ].join('\n'));
+  window.open(`https://wa.me/${String(r.agents.phone).replace(/[^0-9]/g, '')}?text=${text}`, '_blank', 'noopener');
 }
 
 function printHeaderHtml(titleText, subText) {
@@ -1692,7 +1715,15 @@ function renderManager(el) {
   const curMonth = todayStr().slice(0,7) + '-01';
   const warehouseStock = state.warehouse.reduce((s,w) => s + Number(w.actual_weight_kg), 0);
 
+  const pendingTreasury = state.treasury.filter(e => e.status === 'pending').length;
   el.innerHTML = `
+    <div class="quick-links">
+      <button data-go="call_center">📞 <b>طلبات الكول سنتر</b><span class="opt">كل طلبات البوت والبحث فيها</span></button>
+      <a href="hr.html" id="go-hr">👥 <b>الموارد البشرية</b><span class="opt">الموظفون والوثائق والعهد</span></a>
+      <button data-go="treasury">🏦 <b>الخزينة</b><span class="${pendingTreasury ? '' : 'opt'}">${pendingTreasury ? `${pendingTreasury} بانتظار اعتمادك` : 'لا شيء بانتظار اعتمادك'}</span></button>
+    </div>
+    <div id="bot-stats"></div>
+    <details class="ops" id="mgr-ops" ${state.opsOpen ? 'open' : ''}><summary>المناديب والمخزون والعمليات المسجلة</summary>
     <div class="stat-row">
       <div class="stat"><div class="label">إجمالي الكيلوغرامات</div><div class="value">${totalKg.toFixed(1)} كغم</div></div>
       <div class="stat"><div class="label">رصيد المخزون الحالي</div><div class="value">${warehouseStock.toFixed(1)} كغم</div></div>
@@ -1745,7 +1776,12 @@ function renderManager(el) {
       <h2>آخر عمليات الاستلام</h2>
       ${collectionsTable(state.collections.slice(0,10))}
     </div>
+    </details>
   `;
+  document.getElementById('mgr-ops').ontoggle = e => { state.opsOpen = e.target.open; };
+  document.getElementById('go-hr').onclick = () => sessionStorage.setItem('lebas_unlocked', state.profile.id);
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.tab = b.dataset.go; render(); });
+  renderBotStats();
   document.getElementById('btn-add-agent').onclick = openAddAgentModal;
   document.getElementById('btn-add-association').onclick = async () => {
     const nameEl = document.getElementById('assoc-new-name');
