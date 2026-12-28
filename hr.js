@@ -1,5 +1,7 @@
 // بوابة الموارد البشرية في لباس. الصلاحيات تفرضها قاعدة البيانات؛ ما هنا يخفي الأزرار فقط.
 "use strict";
+// صفحة قديمة محفوظة في المتصفح مع ملف جديد: تُطلب الصفحة الجديدة مرة واحدة
+if (typeof loadMonth !== "function" && !location.search.includes("v=3")) location.replace("hr.html?v=3" + location.hash);
 const sb = supabase.createClient("https://yfaxfwsguepysqhtzifd.supabase.co", "sb_publishable_0QK8Ki285VMpOqofRF9kCw_Y0sPHUnO");
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
