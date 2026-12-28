@@ -8,7 +8,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const CORS = {
   "Access-Control-Allow-Origin": "https://magedzaidqw-bit.github.io",
   "Access-Control-Allow-Headers": "authorization, content-type",
-  "Access-Control-Allow-Methods": "GET, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 const reply = (body: unknown, status = 200) =>
@@ -17,7 +17,8 @@ const reply = (body: unknown, status = 200) =>
     headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-async function staffRole(req: Request): Promise<string | null> {
+type Staff = { id: string; full_name: string; role: string };
+async function staff(req: Request): Promise<Staff | null> {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
   const headers = { apikey: MAIN_KEY, Authorization: auth };
@@ -25,89 +26,62 @@ async function staffRole(req: Request): Promise<string | null> {
   if (!u.ok) return null;
   const { email } = await u.json();
   if (!email) return null;
-  const p = await fetch(`${MAIN_URL}/rest/v1/app_users?select=role&email=eq.${encodeURIComponent(email)}`, { headers });
+  const p = await fetch(`${MAIN_URL}/rest/v1/app_users?select=id,full_name,role&email=eq.${encodeURIComponent(email)}`, { headers });
   if (!p.ok) return null;
   const rows = await p.json();
-  return rows[0]?.role ?? null;
+  return rows[0] ?? null;
 }
 
-// اليوم بتوقيت الكويت (UTC+3 طوال السنة)
-const kuwaitDay = (t: string | number) => new Date(new Date(t).getTime() + 3 * 3600000).toISOString().slice(0, 10);
-const isDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
-const nextDay = (d: string) => new Date(Date.parse(d) + 86400000).toISOString().slice(0, 10);
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+const day = (v: unknown) => (isDay(v) ? v : null);
+const num = (v: unknown) => (/^\d{1,15}$/.test(String(v ?? "")) ? Number(v) : null);
 
-// حدود التاريخ والمحافظة، من قيم مفحوصة فقط
-function filters(params: URLSearchParams): string {
-  const from = params.get("from"), to = params.get("to"), gov = params.get("gov") || "";
-  let f = "";
-  if (isDay(from)) f += `&created_at=gte.${from}T00:00:00%2B03:00`;
-  if (isDay(to)) f += `&created_at=lt.${nextDay(to)}T00:00:00%2B03:00`;
-  if (/^\d{1,6}$/.test(gov)) f += `&governorate_id=eq.${gov}`;
-  return f;
-}
-
-// أعداد الطلبات لكل يوم ومحافظة. أعداد فقط: لا يخرج منها هاتف ولا عنوان.
-async function dailyCounts(params: URLSearchParams, db: Record<string, string>) {
-  const days = new Map<string, { d: string; n: number; phones: Set<string>; gov: Record<string, number> }>();
-  const PAGE = 1000;
-  let lastId = 0;
-  for (;;) {
-    const r = await fetch(
-      `${DB_URL}/rest/v1/requests?select=id,created_at,phone,governorates:governorate_id(name_ar)&order=id.asc&id=gt.${lastId}&limit=${PAGE}${filters(params)}`,
-      { headers: db },
-    );
-    if (!r.ok) throw new Error(`stats read failed ${r.status} ${await r.text()}`);
-    const rows = await r.json();
-    if (!rows.length) break;
-    for (const x of rows) {
-      const d = kuwaitDay(x.created_at);
-      const day = days.get(d) ?? { d, n: 0, phones: new Set<string>(), gov: {} };
-      const g = x.governorates?.name_ar ?? "غير محددة";
-      day.n++;
-      day.phones.add(x.phone ?? `#${x.id}`);
-      day.gov[g] = (day.gov[g] ?? 0) + 1;
-      days.set(d, day);
-    }
-    lastId = rows[rows.length - 1].id;
-  }
-  return [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).map(({ phones, ...x }) => ({ ...x, customers: phones.size }));
+// كل الحساب والكتابة في دوال القاعدة. رسائلها المكتوبة للمستخدم (P0001) تصل كما هي، وما عداها يُسجَّل ولا يُعرض
+async function rpc(name: string, args: unknown, db: Record<string, string>) {
+  const r = await fetch(`${DB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { ...db, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  if (r.ok) return reply(await r.json());
+  const e = await r.json().catch(() => null);
+  if (e?.code === "P0001") return reply({ message: e.message }, 400);
+  console.error(name, r.status, e?.code, e?.message);
+  return reply({ message: "تعذّر الوصول إلى الطلبات" }, 500);
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
-    const role = await staffRole(req);
-    if (role !== "manager" && role !== "call_center") return reply({ message: "غير مصرّح" }, 401);
+    const me = await staff(req), role = me?.role;
+    if (!me || (role !== "manager" && role !== "call_center")) return reply({ message: "غير مصرّح" }, 401);
     const db = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` };
     const params = new URL(req.url).searchParams;
 
-    if (req.method === "GET" && params.get("view") === "days") {
-      const [days, g] = await Promise.all([
-        dailyCounts(params, db),
-        fetch(`${DB_URL}/rest/v1/governorates?select=id,name_ar&order=id`, { headers: db }),
-      ]);
-      return reply({ now: new Date().toISOString(), days, governorates: g.ok ? await g.json() : [] });
+    const view = req.method === "GET" ? params.get("view") : null;
+    if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
+    if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
+    if (view === "list") {
+      return await rpc("cc_list", {
+        p_q: (params.get("q") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 30), p_gov: num(params.get("gov")), p_agent: num(params.get("agent")),
+        p_state: (params.get("state") || "").slice(0, 30), p_from: day(params.get("from")), p_to: day(params.get("to")),
+        p_page: Math.min(Math.max(num(params.get("page")) || 1, 1), 10000),
+      }, db);
     }
 
-    if (req.method === "GET" && params.get("view") === "list") {
-      const PAGE = 50;
-      const page = Math.min(Math.max(Math.trunc(Number(params.get("page"))) || 1, 1), 10000);
-      // حروف وأرقام وشرطة فقط، حتى لا يغيّر نص البحث معنى الاستعلام
-      const q = (params.get("q") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 30);
-      const select = "id,reference,phone,address,pickup_time,status,assigned_date,completed_at,created_at," +
-        "agents:assigned_agent_id(name,phone),governorates:governorate_id(name_ar)";
-      const search = q ? `&or=(reference.ilike.*${q}*,phone.ilike.*${q}*)` : "";
-      const r = await fetch(
-        `${DB_URL}/rest/v1/requests?select=${select}&order=id.desc&limit=${PAGE}&offset=${(page - 1) * PAGE}${filters(params)}${search}`,
-        { headers: { ...db, Prefer: "count=exact" } },
-      );
-      if (r.status === 416) return reply({ rows: [], total: 0, page, pageSize: PAGE });
-      if (!r.ok) {
-        console.error("list failed", r.status, await r.text());
-        return reply({ message: "تعذّرت قراءة الطلبات" }, 500);
+    if (req.method === "POST") {
+      const b = await req.json().catch(() => null);
+      if (b?.action === "status") {
+        const ids = Array.isArray(b.ids) ? b.ids.map(num) : null;
+        if (ids?.includes(null)) return reply({ message: "رقم غير صالح" }, 400);
+        return await rpc("cc_set_status", {
+          p_ids: ids, p_day: day(b.day), p_agent: num(b.agent), p_max_id: num(b.max_id), p_status: String(b.status ?? ""),
+          p_reason: b.reason ? String(b.reason).slice(0, 120) : null, p_to: day(b.to), p_by_id: me.id, p_by: me.full_name || role, p_role: role,
+        }, db);
       }
-      const total = Number((r.headers.get("content-range") || "").split("/")[1]) || 0;
-      return reply({ rows: await r.json(), total, page, pageSize: PAGE });
+      if (b?.action === "settings") {
+        if (role !== "manager") return reply({ message: "الإعداد للمدير فقط" }, 403);
+        const end = b.day_end ? String(b.day_end) : null;
+        if (end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(end)) return reply({ message: "الوقت غير صحيح" }, 400);
+        return await rpc("cc_save_settings", { p_day_end: end, p_off: Array.isArray(b.off_days) ? b.off_days.map(Number).filter(Number.isInteger) : [], p_by: me.full_name || role }, db);
+      }
+      return reply({ message: "طلب غير معروف" }, 400);
     }
 
     // الصيغة القديمة، تبقى حتى تتحدث كل الصفحات المفتوحة

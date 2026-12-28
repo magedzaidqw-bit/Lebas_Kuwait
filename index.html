@@ -148,21 +148,32 @@
   .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
   .quick-links > * { display: block; text-align: right; text-decoration: none; background: var(--paper); border: 1px solid var(--stitch); border-radius: 12px; padding: 13px 15px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
   .quick-links > *:hover { border-color: var(--green); } .quick-links span { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
-  .cc-filters { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 12px; align-items: end; }
+  .cc-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
   .cc-filters input[type=date]:invalid:not(:focus)::-webkit-datetime-edit { opacity: 0; } /* تلميح التاريخ الفارغ يظهر معكوس الحروف بالعربية */
   .cc-quick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .cc-quick .btn { padding: 8px 14px; font-size: 13px; } .cc-quick #btn-refresh-cc { margin-inline-start: auto; }
   .cc-table td { vertical-align: top; } .cc-table small { display: block; color: var(--ink-soft); } .cc-table a { color: var(--green-deep); font-weight: 700; } .cc-table .btn { padding: 6px 11px; font-size: 12px; }
   .cc-pages { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; font-size: 13px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .st { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #EFE7D4; color: #5A5345; }
+  .st.done { background: #E1ECDC; color: #2F5220; } .st.cancelled { background: #ECEAE6; color: #4A4640; } .st.rejected { background: #F6DEDB; color: #8C2F2F; } .st.postponed { background: #DFE8F1; color: #2B4C6B; } .st.open { background: #F8E8C8; color: #74500C; }
+  .cc-table .pick { width: 34px; } .cc-table input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
+  .cc-table td.acts, .cc-table bdi { white-space: nowrap; } .cc-table .ok-btn { background: var(--green); color: #fff; border-color: var(--green); }
+  .cc-sel { position: sticky; bottom: 10px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--green-deep); color: #fff; } .cc-sel b { margin-inline-end: auto; }
+  .cc-sel .btn { padding: 8px 12px; font-size: 13px; background: #fff; color: var(--green-deep); border-color: #fff; }
+  .st-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; } .st-opts label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 12px; border: 1.5px solid var(--stitch); border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .st-opts label:has(input:checked) { border-color: var(--green); background: #EEF4EA; } .st-opts input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+  .m-err { color: var(--red-ink); font-size: 13px; font-weight: 700; min-height: 20px; margin: 8px 0 0; } .m-hist { margin: 14px 0 0; padding: 0; list-style: none; font-size: 12.5px; } .m-hist li { padding: 7px 0; border-top: 1px dashed var(--stitch); } .m-hist small { color: var(--ink-soft); }
+  .work-bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 10px; } .work-bar i { display: block; } .work-bar .done { background: #3F6B2C; } .work-bar .cancelled { background: #8D877B; } .work-bar .rejected { background: #B5473F; } .work-bar .open { background: #E3B04B; }
+  .work-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 14px; } .work-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 6px; } .work-leg .done { background: #3F6B2C; } .work-leg .cancelled { background: #8D877B; } .work-leg .rejected { background: #B5473F; } .work-leg .open { background: #E3B04B; } .work-leg .postponed { background: #5B84AB; }
   .quick-links > *:focus-visible, .seg button:focus-visible, .btn:focus-visible, .tab-btn:focus-visible, .door-btn:focus-visible, summary:focus-visible { outline: 3px solid var(--green-bright); outline-offset: 2px; }
   @media (max-width: 640px) {
     .quick-links { gap: 8px; } .quick-links > * { padding: 11px 6px; text-align: center; font-size: 12px; } .quick-links span { font-size: 11px; } .quick-links .opt { display: none; } .stat-row .stat { min-width: calc(50% - 5px); }
-    .cc-filters { grid-template-columns: 1fr 1fr; } .cc-filters .wide, .cc-filters .wide + div { grid-column: 1 / -1; }
+    .cc-filters { grid-template-columns: 1fr 1fr; } .cc-filters .wide { grid-column: 1 / -1; }
     .cc-table, .cc-table tbody { display: block; } .cc-table thead { display: none; }
     .cc-table tr { display: block; border: 1px solid var(--stitch); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
     .cc-table td { display: flex; justify-content: space-between; gap: 14px; border: 0; padding: 5px 0; text-align: left; }
     .cc-table td::before { content: attr(data-l); color: var(--ink-soft); font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .cc-table td.acts::before { content: none; } .cc-table td.acts .btn { width: 100%; }
+    .cc-table td.acts::before { content: none; } .cc-table td.acts .btn { flex: 1; min-height: 42px; } .cc-table .pick { width: auto; } .cc-table input[type=checkbox] { width: 24px; height: 24px; }
     .gov-row { grid-template-columns: 82px 1fr 40px 36px; gap: 8px; }
   }
 
@@ -262,16 +273,16 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const SUPABASE_URL_LEBAS_BOT = "https://tqoolqusffyciebfmmfk.supabase.co";
 
 // جدول طلبات بوت لباس مغلق على العامة، فنصل إليه عبر دالة cc-requests بجلسة الموظف.
-async function botRequests(query, method = 'GET') {
+async function botRequests(query, method = 'GET', body = null) {
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return { data: null, error: { message: 'انتهت الجلسة، سجّل الدخول من جديد' } };
     const res = await fetch(`${SUPABASE_URL_LEBAS_BOT}/functions/v1/cc-requests?${query}`, {
-      method, headers: { Authorization: `Bearer ${session.access_token}` },
+      method, headers: { Authorization: `Bearer ${session.access_token}`, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }),
     });
-    const body = await res.json().catch(() => null);
-    if (!res.ok) return { data: null, error: { message: body?.message || `خطأ ${res.status}` } };
-    return { data: body, error: null };
+    const data = await res.json().catch(() => null);
+    if (!res.ok) return { data: null, error: { message: data?.message || `خطأ ${res.status}` } };
+    return { data, error: null };
   } catch (e) {
     return { data: null, error: { message: e.message } };
   }
@@ -1220,6 +1231,7 @@ async function renderBotStats(force) {
   if (!state.botDays) box.innerHTML = `<div class="card"><div class="loading">جارِ تحميل طلبات البوت...</div></div>`;
   await loadBotDays(force);
   if (!box.isConnected) return;
+  renderWork();
   if (botChart) { botChart.destroy(); botChart = null; }
   if (state.botDaysError && !state.botDays) {
     box.innerHTML = botErrorHtml(state.botDaysError, 'bot-retry');
@@ -1292,33 +1304,149 @@ async function renderBotStats(force) {
   });
 }
 
+// ---------- متابعة التنفيذ ----------
+const DONE = 'تم التنفيذ', CANCELLED = 'ملغي من العميل', REJECTED = 'مرفوض من المندوب', POSTPONED = 'مؤجل', OPEN = 'لم يُحسم';
+const STATE_CLASS = { [DONE]: 'done', [CANCELLED]: 'cancelled', [REJECTED]: 'rejected', [POSTPONED]: 'postponed', [OPEN]: 'open' };
+const REJECT_REASONS = ['جودة الملابس غير مناسبة', 'الكمية قليلة', 'أصناف لا نشتريها', 'لم يتفقا على السعر', 'العنوان خارج التغطية', 'سبب آخر'];
+const WEEK = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const longDay = d => fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' });
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+// تفاصيل الحالة: السبب أو الموعد، وعدد مرات التأجيل
+function stateNote(r) {
+  return [r.status === REJECTED && r.reason, r.status === POSTPONED && `إلى ${longDay(r.due_day)}`, r.postpone_count > 0 && (r.postpone_count === 1 ? 'أُجّل مرة' : r.postpone_count === 2 ? 'أُجّل مرتين' : `أُجّل ${r.postpone_count} مرات`)].filter(Boolean).join('، ');
+}
+function openModal(title, html) {
+  const b = document.createElement('div'), before = document.activeElement;
+  b.className = 'modal-backdrop';
+  b.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h3>${esc(title)}</h3><button data-close aria-label="إغلاق">×</button></div>${html}</div>`;
+  const close = () => { b.remove(); document.removeEventListener('keydown', key); before?.isConnected && before.focus(); }, key = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  b.onclick = e => { if (e.target === b || e.target.closest('[data-close]')) close(); };
+  document.body.appendChild(b); b.querySelector('input, select, .btn')?.focus();
+  return { el: b, close };
+}
+async function setStatus(body) {
+  const r = await botRequests('', 'POST', { action: 'status', ...body });
+  if (!r.error) { state.cc.sel.clear(); await Promise.all([loadCcList(true, true), loadCcTiles(true)]); }
+  return r;
+}
+// تغيير حالة طلب أو عدة طلبات
+function openStatusModal(rows) {
+  const one = rows.length === 1 ? rows[0] : null, decided = one && STATE_CLASS[one.status] && one.status !== OPEN, tomorrow = addDays(todayStr(), 1);
+  const m = openModal(one ? `حالة الطلب ${one.reference || ''}` : `حالة ${rows.length} طلبات محددة`, `<form>
+    <div class="st-opts" role="radiogroup" aria-label="الحالة">${[DONE, POSTPONED, REJECTED, CANCELLED, ...(decided || !one ? ['جديد'] : [])].map(x => `<label><input type="radio" name="st" value="${x}" required ${one?.status === x ? 'checked' : ''} />${x === 'جديد' ? 'إلغاء الحالة، لم يُحسم' : x}</label>`).join('')}</div>
+    <div data-for="${POSTPONED}" hidden><label for="st-to">الموعد الجديد</label><input type="date" id="st-to" min="${tomorrow}" max="${addDays(tomorrow, 89)}" value="${one?.status === POSTPONED ? one.due_day : tomorrow}" /></div>
+    <div data-for="${REJECTED}" hidden><label for="st-why">سبب رفض المندوب</label><select id="st-why"><option value="">اختر السبب</option>${REJECT_REASONS.map(x => `<option ${one?.reason === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <p class="m-err" role="alert"></p>
+    <div class="modal-actions"><button class="btn" type="submit" style="flex:1;">حفظ</button><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>
+    ${one ? '<ul class="m-hist" aria-label="سجل الحالة"></ul>' : ''}`);
+  const f = m.el.querySelector('form'), show = () => f.querySelectorAll('[data-for]').forEach(d => d.hidden = d.dataset.for !== f.elements.st.value);
+  f.onchange = show; show();
+  f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true;
+    const { error } = await setStatus({ ids: rows.map(r => r.id), status: f.elements.st.value, reason: f.elements.st.value === REJECTED ? m.el.querySelector('#st-why').value : null, to: f.elements.st.value === POSTPONED ? m.el.querySelector('#st-to').value : null });
+    if (error) { m.el.querySelector('.m-err').textContent = error.message; b.disabled = false; } else m.close();
+  };
+  if (one) botRequests('view=history&id=' + one.id).then(({ data }) => {
+    m.el.querySelector('.m-hist').innerHTML = (data || []).map(h => `<li><b>${esc(h.status === 'جديد' ? 'أُلغيت الحالة' : h.status)}</b>${h.reason ? `، ${esc(h.reason)}` : ''}${h.status === POSTPONED ? ` إلى ${longDay(h.to_day)}` : ''}<br><small>${esc(h.by)}، ${fmtDay(kuwaitDay(h.at))} ${fmtClock(h.at)}${h.mode === 'day' ? '، ضمن حسم اليوم دفعة واحدة' : h.mode === 'selected' ? '، ضمن عدة طلبات' : ''}</small></li>`).join('');
+  });
+}
+// حسم اليوم: كل ما لم تُسجَّل له حالة في يوم العمل المختار يصير منفّذاً
+function openDayModal() {
+  const { start, agents } = state.botDays, today = todayStr(); let seq = 0, last = null;
+  const m = openModal('حسم طلبات اليوم', `<form>
+    <p style="margin:0 0 14px;">سجّل أولاً الملغي والمرفوض والمؤجل. ثم اضغط الزر، فيصير كل ما بقي من طلبات اليوم منفّذاً.</p>
+    <div class="st-opts"><div><label for="dy-d">يوم العمل</label><input type="date" id="dy-d" value="${today}" min="${start}" max="${today}" required /></div>
+    <div><label for="dy-a">المندوب</label><select id="dy-a"><option value="">كل المناديب</option>${agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div></div>
+    <p class="m-err" role="alert"></p>
+    <div class="modal-actions"><button class="btn" type="submit" style="flex:1;" disabled>جارِ العد...</button><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
+  const f = m.el.querySelector('form'), b = f.querySelector('[type=submit]'), err = f.querySelector('.m-err'), D = f.querySelector('#dy-d'), A = f.querySelector('#dy-a');
+  const count = async () => {
+    const n = ++seq; b.disabled = true; last = null; err.textContent = ''; if (!D.value) return;
+    const { data, error } = await botRequests('view=list&' + new URLSearchParams({ state: OPEN, from: D.value, to: D.value, agent: A.value }));
+    if (n !== seq) return;
+    if (error) { err.textContent = error.message; b.textContent = 'تعذّر العد'; return; }
+    last = data.total ? { day: D.value, agent: A.value, max_id: data.rows[0].id } : null; b.disabled = !last;
+    b.textContent = last ? `تسجيل ${fmtN(data.total)} طلباً منفّذاً` : 'لا طلبات تنتظر الحسم';
+  };
+  f.onchange = count; count();
+  f.onsubmit = async e => { e.preventDefault(); if (!last) return; b.disabled = true; const { error } = await setStatus({ ...last, status: DONE }); if (error) { err.textContent = error.message; b.disabled = false; } else m.close(); };
+}
+function openWorkSettings() {
+  const s = state.botDays.settings || { day_end: '', off_days: [] };
+  const m = openModal('يوم العمل', `<form><label for="ws-end">نهاية الدوام</label><input type="time" id="ws-end" value="${esc(s.day_end || '')}" min="12:00" />
+    <p class="hint-inline" style="margin:6px 0 14px;">ما يصل من الطلبات بعد هذه الساعة يُحسب على يوم العمل التالي. التغيير يسري من اليوم.</p>
+    <label>أيام العطلة الأسبوعية</label><div class="st-opts">${WEEK.map((w, i) => `<label><input type="checkbox" value="${i}" ${s.off_days?.includes(i) ? 'checked' : ''} />${w}</label>`).join('')}</div>
+    <p class="m-err" role="alert"></p><div class="modal-actions"><button class="btn" type="submit" style="flex:1;">حفظ</button><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
+  m.el.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await botRequests('', 'POST', { action: 'settings', day_end: m.el.querySelector('#ws-end').value || null, off_days: [...m.el.querySelectorAll('[type=checkbox]:checked')].map(x => +x.value) });
+    if (error) m.el.querySelector('.m-err').textContent = error.message; else { m.close(); renderBotStats(true); }
+  };
+}
+
+// عدّاد التنفيذ للمدير. كل يوم يضم الطلبات المستحقة فيه، ومنها ما أُجّل إليه
+const WORK_KEYS = [['done', 'منفّذ'], ['cancelled', CANCELLED], ['rejected', REJECTED], ['open', OPEN]];
+const workSum = L => L.reduce((a, x) => { ['due', 'done', 'cancelled', 'rejected', 'open', 'postponed', 'carried', 'bulk'].forEach(k => a[k] += x[k]); Object.entries(x.reasons).forEach(([k, n]) => { a.reasons[k] = (a.reasons[k] || 0) + n; }); return a; }, { due: 0, done: 0, cancelled: 0, rejected: 0, open: 0, postponed: 0, carried: 0, bulk: 0, reasons: {} });
+function workRange() { const today = kuwaitDay(state.botDays.now), from = addDays(today, 1 - (state.botRange || 30)); return state.botDays.work.filter(x => x.d >= from && x.d <= today); }
+function renderWork() {
+  const box = document.getElementById('work-stats'), B = state.botDays; if (!box || !B?.work) return;
+  const today = kuwaitDay(B.now), L = workRange(), t = workSum(L.filter(x => x.d === today)), all = workSum(L), reasons = Object.entries(all.reasons).sort((a, b) => b[1] - a[1]);
+  box.innerHTML = `<section class="card" aria-label="تنفيذ الطلبات"><div class="bot-head"><h2>✅ تنفيذ طلبات اليوم</h2><span class="hint-inline">${longDay(today)}</span>
+      <button class="btn ghost" id="work-set" style="padding:7px 12px; font-size:12px;">يوم العمل</button><button class="btn" id="work-print" style="padding:8px 14px; font-size:12px;">🖨 طباعة التقرير</button></div>
+    <div class="stat-row" style="margin-bottom:14px;">
+      <div class="stat"><div class="label">نسبة التنفيذ</div><div class="value">${pct(t.done, t.due)}</div><div class="sub">${fmtN(t.done)} من ${fmtN(t.due)} مستحقاً اليوم</div></div>
+      <div class="stat"><div class="label">لم يُحسم</div><div class="value">${fmtN(t.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
+      <div class="stat"><div class="label">مرفوض من المندوب</div><div class="value">${fmtN(t.rejected)}</div><div class="sub">وألغى العميل ${fmtN(t.cancelled)}</div></div>
+      <div class="stat"><div class="label">مؤجل</div><div class="value">${fmtN(t.postponed)}</div><div class="sub">من اليوم إلى موعد آخر</div></div></div>
+    ${t.due ? `<div class="work-bar" aria-hidden="true">${WORK_KEYS.filter(([k]) => t[k]).map(([k]) => `<i class="${k}" style="flex:${t[k]}"></i>`).join('')}</div>` : ''}
+    <div class="work-leg">${WORK_KEYS.map(([k, n]) => `<span><i class="${k}"></i>${n} <b>${fmtN(t[k])}</b></span>`).join('')}</div>
+    ${B.tracking ? '' : '<p class="bot-warn" style="margin:0 0 12px;">لم تسجّل الكول سنتر أي حالة بعد. يبدأ العد من أول يوم تُسجّل فيه.</p>'}
+    <details ${B.tracking ? 'open' : ''}><summary>يوماً بيوم، منذ ${fmtDay(B.start, { day: 'numeric', month: 'long' })}</summary><div style="max-height:340px; overflow:auto;"><table><thead><tr><th>اليوم</th><th>المستحق</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>أُجّل منه</th></tr></thead><tbody>${[...L].reverse().map(x => `<tr><td>${fmtDay(x.d)}</td><td>${x.due}</td><td>${x.done}</td><td><b>${pct(x.done, x.due)}</b></td><td>${x.cancelled}</td><td>${x.rejected}</td><td>${x.open}</td><td>${x.postponed}</td></tr>`).join('')}</tbody></table></div></details>
+    ${reasons.length ? `<h3 style="margin-top:18px;">أسباب رفض المناديب</h3>${reasons.map(([k, n]) => `<div class="gov-row"><span>${esc(k)}</span><div><i style="width:${n / reasons[0][1] * 100}%"></i></div><b>${n}</b><small>${pct(n, all.rejected)}</small></div>`).join('')}` : ''}
+    ${all.bulk ? `<p class="hint-inline" style="margin:12px 0 0;">${fmtN(all.bulk)} من ${fmtN(all.done)} منفّذاً سُجّلت بحسم اليوم دفعة واحدة، لا طلباً بطلب.</p>` : ''}</section>`;
+  document.getElementById('work-set').onclick = openWorkSettings;
+  document.getElementById('work-print').onclick = printWork;
+}
+function printWork() {
+  const B = state.botDays, L = workRange(), a = workSum(L), reasons = Object.entries(a.reasons).sort((x, y) => y[1] - x[1]), long = d => fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' });
+  const row = (n, x) => [n, x.due, x.done, pct(x.done, x.due), x.cancelled, x.rejected, x.open, x.postponed];
+  return LebasReport.print({ title: 'تقرير تنفيذ الطلبات', sub: 'ما نُفّذ من طلبات لباس شراء وما لم يُنفَّذ', by: printedBy(), internal: false,
+    meta: [['الفترة', L.length ? `${long(L[0].d)} إلى ${long(L.at(-1).d)}` : 'لا بيانات'], ['نهاية الدوام', B.settings?.day_end ? fmtClock(`2026-01-01T${B.settings.day_end}:00+03:00`) : 'غير محددة']],
+    kpis: [['نسبة التنفيذ', pct(a.done, a.due), `${fmtN(a.done)} من ${fmtN(a.due)}`], ['ملغي من العميل', fmtN(a.cancelled)], ['مرفوض من المندوب', fmtN(a.rejected)], ['لم يُحسم', fmtN(a.open)]],
+    body: `<h2>يوماً بيوم</h2>${LebasReport.table(['اليوم', 'المستحق', 'منفّذ', 'النسبة', 'ملغي', 'مرفوض', 'لم يُحسم', 'أُجّل منه'], [...L].reverse().map(x => row(esc(fmtDay(x.d)), x)), row('الإجمالي', a))}
+      ${reasons.length ? `<h2>أسباب رفض المناديب</h2>${LebasReport.bars(reasons.map(([k, n]) => [k, n, `${n} (${pct(n, a.rejected)})`]))}` : ''}
+      <div class="lr-internal">المستحق في كل يوم: ما وصل فيه قبل نهاية الدوام، وما وصل بعد دوام اليوم السابق، وما أُجّل إليه. ${a.bulk ? `${fmtN(a.bulk)} طلباً سُجّل منفّذاً بحسم اليوم دفعة واحدة، لا طلباً بطلب.` : ''}</div>` });
+}
+
 // ---------- الكول سنتر: كل طلبات بوت لباس شراء ----------
 function renderCallCenter(el) {
-  const f = state.cc || (state.cc = { q: '', gov: '', from: '', to: '', page: 1 });
+  const f = state.cc || (state.cc = { q: '', gov: '', agent: '', state: '', from: '', to: '', page: 1, sel: new Map() });
   el.innerHTML = `
     <div id="cc-tiles"></div>
     <div class="card cc-filters">
       <div class="wide"><label for="cc-q">بحث برقم الهاتف أو المرجع</label><input id="cc-q" type="search" inputmode="search" dir="ltr" value="${esc(f.q)}" placeholder="5xxxxxxx" /></div>
       <div><label for="cc-gov">المحافظة</label><select id="cc-gov"><option value="">كل المحافظات</option></select></div>
-      <div><label for="cc-from">من تاريخ</label><input type="date" id="cc-from" value="${esc(f.from)}" max="${todayStr()}" required /></div>
-      <div><label for="cc-to">إلى تاريخ</label><input type="date" id="cc-to" value="${esc(f.to)}" max="${todayStr()}" required /></div>
+      <div><label for="cc-agent">المندوب</label><select id="cc-agent"><option value="">كل المناديب</option></select></div>
+      <div><label for="cc-state">الحالة</label><select id="cc-state"><option value="">كل الحالات</option>${[OPEN, DONE, POSTPONED, REJECTED, CANCELLED].map(x => `<option ${f.state === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div><label for="cc-from">من يوم عمل</label><input type="date" id="cc-from" value="${esc(f.from)}" required /></div>
+      <div><label for="cc-to">إلى يوم عمل</label><input type="date" id="cc-to" value="${esc(f.to)}" required /></div>
       <div class="cc-quick">
         <button class="btn ghost" data-quick="0">اليوم</button><button class="btn ghost" data-quick="1">أمس</button>
-        <button class="btn ghost" data-quick="7">آخر 7 أيام</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
+        <button class="btn ghost" data-quick="next">أيام قادمة</button><button class="btn ghost" data-quick="7">آخر 7 أيام</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
         <button class="btn ghost" id="btn-refresh-cc">تحديث</button><button class="btn" id="btn-print-cc">🖨 طباعة الكشف</button>
       </div>
     </div>
     <div id="cc-list"><div class="card"><div class="loading">جارِ تحميل الطلبات...</div></div></div>`;
   const val = id => document.getElementById(id).value;
-  const apply = () => { Object.assign(f, { q: val('cc-q').trim(), gov: val('cc-gov'), from: val('cc-from'), to: val('cc-to'), page: 1 }); loadCcList(); };
+  const apply = () => { Object.assign(f, { q: val('cc-q').trim(), gov: val('cc-gov'), agent: val('cc-agent'), state: val('cc-state'), from: val('cc-from'), to: val('cc-to'), page: 1 }); f.sel.clear(); loadCcList(); };
   let timer;
   document.getElementById('cc-q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => document.getElementById('cc-q') && apply(), 350); };
-  ['cc-gov', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).onchange = apply);
+  ['cc-gov', 'cc-agent', 'cc-state', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).onchange = apply);
   el.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
-    const k = b.dataset.quick, today = todayStr();
-    document.getElementById('cc-from').value = k === 'all' ? '' : k === '7' ? addDays(today, -6) : addDays(today, -Number(k));
-    document.getElementById('cc-to').value = k === 'all' ? '' : k === '7' ? today : addDays(today, -Number(k));
-    if (k === 'all') { document.getElementById('cc-q').value = ''; document.getElementById('cc-gov').value = ''; }
+    const k = b.dataset.quick, today = todayStr(), set = (a, z) => { document.getElementById('cc-from').value = a; document.getElementById('cc-to').value = z; };
+    if (k === 'all') { set('', ''); ['cc-q', 'cc-gov', 'cc-agent', 'cc-state'].forEach(id => document.getElementById(id).value = ''); }
+    else if (k === 'next') set(addDays(today, 1), ''); else if (k === '7') set(addDays(today, -6), today); else set(addDays(today, -Number(k)), addDays(today, -Number(k)));
     apply();
   });
   document.getElementById('btn-print-cc').onclick = e => printCcList(e.currentTarget);
@@ -1331,11 +1459,14 @@ async function loadCcTiles(force) {
   await loadBotDays(force);
   const box = document.getElementById('cc-tiles');
   if (!box || !state.botDays) return;
-  const s = botSummary(state.botDays.days, kuwaitDay(state.botDays.now));
+  const B = state.botDays, today = kuwaitDay(B.now), w = workSum(B.work.filter(x => x.d === today));
   box.innerHTML = `<div class="stat-row">
-    <div class="stat"><div class="label">طلبات اليوم حتى الآن</div><div class="value">${fmtN(s.today)}</div></div>
-    <div class="stat"><div class="label">طلبات أمس</div><div class="value">${fmtN(s.yesterday)}</div></div>
-    <div class="stat"><div class="label">آخر 7 أيام مكتملة</div><div class="value">${fmtN(s.last7)}</div></div></div>`;
+    <div class="stat"><div class="label">وارد اليوم</div><div class="value">${fmtN(botSummary(B.days, today).today)}</div><div class="sub">من البوت حتى الآن</div></div>
+    <div class="stat"><div class="label">مستحق اليوم</div><div class="value">${fmtN(w.due)}</div><div class="sub">نُفّذ منها ${fmtN(w.done)}</div></div>
+    <div class="stat"><div class="label">لم يُحسم اليوم</div><div class="value">${fmtN(w.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
+    <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div></div>`;
+  const ag = document.getElementById('cc-agent');
+  if (ag.options.length === 1) { ag.insertAdjacentHTML('beforeend', B.agents.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')); ag.value = state.cc.agent; }
   const sel = document.getElementById('cc-gov');
   if (sel.options.length === 1) {
     sel.insertAdjacentHTML('beforeend', (state.botDays.governorates || []).map(g => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join(''));
@@ -1344,12 +1475,12 @@ async function loadCcTiles(force) {
 }
 
 let ccSeq = 0;
-async function loadCcList(quiet) {
+async function loadCcList(quiet, force) {
   const f = state.cc, seq = ++ccSeq, box = document.getElementById('cc-list');
   if (!box) return;
   if (!quiet) box.style.opacity = .5;
-  const { data, error } = await botRequests('view=list&' + new URLSearchParams({ q: f.q, gov: f.gov, from: f.from, to: f.to, page: f.page }));
-  if (seq !== ccSeq || !box.isConnected) return; // وصل طلب أحدث
+  const { data, error } = await botRequests('view=list&' + new URLSearchParams({ q: f.q, gov: f.gov, agent: f.agent, state: f.state, from: f.from, to: f.to, page: f.page }));
+  if (seq !== ccSeq || !box.isConnected || (quiet && !force && f.sel.size)) return; // وصل طلب أحدث، أو الموظف يحدد طلبات
   box.style.opacity = 1;
   if (error || !Array.isArray(data?.rows)) {
     if (quiet) return;
@@ -1363,21 +1494,41 @@ async function loadCcList(quiet) {
   const when = t => { const d = kuwaitDay(t); return `${d === today ? 'اليوم' : d === yesterday ? 'أمس' : fmtDay(d, { day: 'numeric', month: 'long', ...(d.slice(0,4) !== today.slice(0,4) && { year: 'numeric' }) })}، ${fmtClock(t)}`; };
   box.innerHTML = `
     <div class="card">
-      <div class="bot-head"><h2>📋 طلبات لباس شراء</h2><span class="hint-inline" id="cc-total">${fmtN(data.total)} طلباً</span></div>
+      <div class="bot-head"><h2>📋 طلبات لباس شراء</h2><span class="hint-inline" id="cc-total">${fmtN(data.total)} طلباً</span><button class="btn" id="cc-day" style="padding:9px 14px; font-size:13px;">✓ حسم طلبات اليوم</button></div>
       ${rows.length === 0 ? `<div class="empty">لا توجد طلبات مطابقة.</div>` : `
-      <table class="cc-table"><thead><tr><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>وقت الاستلام</th><th>المندوب</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
+      <table class="cc-table"><thead><tr><th class="pick"><input type="checkbox" id="cc-all" aria-label="تحديد كل طلبات الصفحة" /></th><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>الاستلام</th><th>المندوب</th><th>الحالة</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr>
-          <td data-l="وقت الطلب">${esc(when(r.created_at))}</td>
+          <td class="pick" data-l="تحديد"><input type="checkbox" data-pick="${i}" aria-label="تحديد الطلب ${esc(r.reference || '')}" ${f.sel.has(r.id) ? 'checked' : ''} /></td>
+          <td data-l="وقت الطلب"><span>${esc(when(r.created_at))}${r.due_day !== r.arrived && !r.postpone_count ? `<small>يُحسب على ${longDay(r.due_day)}</small>` : ''}</span></td>
           <td data-l="المرجع"><bdi>${esc(r.reference || '—')}</bdi></td>
           <td data-l="هاتف العميل">${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : '—'}</td>
           <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${esc(cleanAddress(r.address) || 'بلا عنوان')}</small></span></td>
           <td data-l="وقت الاستلام">${esc(r.pickup_time || '—')}</td>
           <td data-l="المندوب">${esc(r.agents?.name || '—')}</td>
-          <td class="acts"><button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
-      </tbody></table>
+          <td data-l="الحالة"><span><span class="st ${STATE_CLASS[r.status] || ''}">${esc(r.status)}</span><small>${esc(stateNote(r))}</small></span></td>
+          <td class="acts">${r.status === OPEN ? `<button class="btn ghost ok-btn" data-ok="${i}">نُفّذ</button> ` : ''}<button class="btn ghost" data-st="${i}">الحالة</button> <button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
+      </tbody></table><div class="cc-sel" hidden></div>
       <nav class="cc-pages" aria-label="صفحات الطلبات"><button class="btn ghost" id="cc-prev" ${f.page <= 1 ? 'disabled' : ''}>السابق</button><span>صفحة ${f.page} من ${pages}</span><button class="btn ghost" id="cc-next" ${f.page >= pages ? 'disabled' : ''}>التالي</button></nav>`}
     </div>`;
   box.querySelectorAll('[data-cc-details]').forEach(b => b.onclick = () => openRequestDetailsModal(rows[Number(b.dataset.ccDetails)]));
+  document.getElementById('cc-day').onclick = () => state.botDays?.work ? openDayModal() : loadCcTiles(true);
+  box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStatusModal([rows[+b.dataset.st]]));
+  box.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { b.disabled = true; const { error } = await setStatus({ ids: [rows[+b.dataset.ok].id], status: DONE }); if (error) { alert('تعذّر الحفظ: ' + error.message); b.disabled = false; } });
+  const bar = box.querySelector('.cc-sel'), picks = [...box.querySelectorAll('[data-pick]')], sync = () => {
+    bar.hidden = !f.sel.size; document.getElementById('cc-all').checked = picks.every(c => c.checked);
+    bar.innerHTML = `<b>محدد: ${f.sel.size}</b><button class="btn" data-b="ok">تم التنفيذ</button><button class="btn" data-b="more">حالة أخرى</button><button class="btn" data-b="clear">إلغاء التحديد</button>`;
+  };
+  if (bar) {
+    picks.forEach(c => c.onchange = () => { const r = rows[+c.dataset.pick]; c.checked ? f.sel.set(r.id, r) : f.sel.delete(r.id); sync(); });
+    document.getElementById('cc-all').onchange = e => { const on = e.target.checked; picks.forEach(c => { c.checked = on; c.onchange(); }); };
+    bar.onclick = async e => {
+      const b = e.target.closest('[data-b]'); if (!b) return;
+      if (b.dataset.b === 'clear') { f.sel.clear(); picks.forEach(c => c.checked = false); return sync(); }
+      if (b.dataset.b === 'more') return openStatusModal([...f.sel.values()]);
+      b.disabled = true; const { error } = await setStatus({ ids: [...f.sel.keys()], status: DONE }); if (error) { alert('تعذّر الحفظ: ' + error.message); b.disabled = false; }
+    };
+    sync();
+  }
   const go = n => { f.page += n; loadCcList(); box.scrollIntoView({ block: 'start' }); };
   if (rows.length) { document.getElementById('cc-prev').onclick = () => go(-1); document.getElementById('cc-next').onclick = () => go(1); }
 }
@@ -1420,7 +1571,8 @@ function openRequestDetailsModal(r) {
       ${row('وقت الاستلام المفضل', r.pickup_time)}
       ${row('المندوب', r.agents?.name)}
       ${row('هاتف المندوب', r.agents?.phone)}
-      ${row('الحالة', r.status)}
+      ${row('الحالة', [r.status, stateNote(r)].filter(Boolean).join('، '))}
+      ${row('يوم العمل', longDay(r.due_day))}
       <div class="modal-actions" style="margin-top:16px; flex-wrap:wrap;">
         ${r.agents?.phone ? `<button class="btn" id="m-notify" style="flex:1;">إبلاغ المندوب بواتساب</button>` : ''}
         ${state.profile.role === 'manager' ? `<button class="btn ghost" id="m-delete" style="flex:1; color:var(--red-ink); border-color:var(--red-border);">حذف الطلب</button>` : ''}
@@ -1487,7 +1639,7 @@ function cleanAddress(a) {
 const CC_PRINT_MAX = 1000;
 async function printCcList(btn) {
   const f = { ...state.cc }, label = btn.textContent;
-  const get = page => botRequests('view=list&' + new URLSearchParams({ q: f.q, gov: f.gov, from: f.from, to: f.to, page }));
+  const get = page => botRequests('view=list&' + new URLSearchParams({ q: f.q, gov: f.gov, agent: f.agent, state: f.state, from: f.from, to: f.to, page }));
   btn.disabled = true; btn.textContent = 'جارِ التجهيز...';
   try {
     const first = await get(1); if (first.error) throw first.error;
@@ -1504,9 +1656,9 @@ async function printCcList(btn) {
     const period = f.from && f.from === f.to ? long(f.from) : f.from || f.to ? [f.from && `من ${long(f.from)}`, f.to && `إلى ${long(f.to)}`].filter(Boolean).join(' ') : 'كل المدة';
     const govName = (state.botDays?.governorates || []).find(g => String(g.id) === f.gov)?.name_ar;
     await LebasReport.print({ title: 'كشف طلبات لباس شراء', sub: 'الطلبات الواردة من بوت واتساب', by: printedBy(),
-      meta: [['الفترة', period], ['المحافظة', govName || 'الكل'], ...(f.q ? [['بحث', f.q]] : [])],
+      meta: [['الفترة', period], ['المحافظة', govName || 'الكل'], ...(f.agent ? [['المندوب', (state.botDays?.agents || []).find(a => String(a.id) === f.agent)?.name]] : []), ...(f.state ? [['الحالة', f.state]] : []), ...(f.q ? [['بحث', f.q]] : [])],
       kpis: [['عدد الطلبات', fmtN(total), list.length < total ? `المطبوع أحدث ${fmtN(list.length)}` : ''], ['عدد العملاء', fmtN(new Set(list.map(r => r.phone)).size), 'بلا تكرار الهاتف'], ...Object.entries(gov).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g, n]) => [g, fmtN(n), 'طلباً'])],
-      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة', 'العنوان', 'الاستلام', 'المندوب'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span> <span class="w tm">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, esc(r.governorates?.name_ar || '—'), esc(cleanAddress(r.address) || '—'), esc(r.pickup_time || '—'), esc(r.agents?.name || '—')])) });
+      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة والعنوان', 'الاستلام', 'المندوب', 'الحالة'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span> <span class="w tm">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, `<b>${esc(r.governorates?.name_ar || '—')}</b><br>${esc(cleanAddress(r.address) || 'بلا عنوان')}`, esc(r.pickup_time || '—'), esc(r.agents?.name || '—'), `<b>${esc(r.status)}</b>${stateNote(r) ? `<br>${esc(stateNote(r))}` : ''}`])) });
   } catch (err) { alert('تعذّر تجهيز الكشف: ' + (err.message || err)); }
   finally { btn.disabled = false; btn.textContent = label; }
 }
@@ -1737,6 +1889,7 @@ function renderManager(el) {
       <a href="hr.html" id="go-hr">👥 <b>الموارد البشرية</b><span class="opt">الموظفون والوثائق والعهد</span></a>
       <button data-go="treasury">🏦 <b>الخزينة</b><span class="${pendingTreasury ? '' : 'opt'}">${pendingTreasury ? `${pendingTreasury} بانتظار اعتمادك` : 'لا شيء بانتظار اعتمادك'}</span></button>
     </div>
+    <div id="work-stats"></div>
     <div id="bot-stats"></div>
     <details class="ops" id="mgr-ops" ${state.opsOpen ? 'open' : ''}><summary>المناديب والمخزون والعمليات المسجلة</summary>
     <div class="stat-row">
