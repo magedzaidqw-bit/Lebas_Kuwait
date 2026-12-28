@@ -40,6 +40,7 @@ const LebasReport = (() => {
     #lebas-report tbody th { background: #EFF7E6; color: #4A4A52; font-weight: 700; width: 17%; }
     #lebas-report tfoot td { background: #EFF7E6 !important; border-top: 2px solid #7DC242; font-weight: 800; }
     #lebas-report .n { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+    #lebas-report a { color: #3F6B2C; font-weight: 700; }
     #lebas-report .w { white-space: nowrap; unicode-bidi: isolate; display: inline-block; } #lebas-report .tm { margin-inline-start: 5px; color: #58595B; }
     #lebas-report .lr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     #lebas-report .lr-bar { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; font-size: 9.5pt; padding: 2.5px 0; break-inside: avoid; }

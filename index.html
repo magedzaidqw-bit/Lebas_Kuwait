@@ -156,6 +156,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .st { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #EFE7D4; color: #5A5345; }
   .st.done { background: #E1ECDC; color: #2F5220; } .st.cancelled { background: #ECEAE6; color: #4A4640; } .st.rejected { background: #F6DEDB; color: #8C2F2F; } .st.postponed { background: #DFE8F1; color: #2B4C6B; } .st.open { background: #F8E8C8; color: #74500C; }
+  .cc-table .nw, .cc-table .st { white-space: nowrap; }
   .cc-table .pick { width: 34px; } .cc-table input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
   .cc-table td.acts, .cc-table bdi { white-space: nowrap; } .cc-table .ok-btn { background: var(--green); color: #fff; border-color: var(--green); }
   .cc-sel { position: sticky; bottom: 10px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--green-deep); color: #fff; } .cc-sel b { margin-inline-end: auto; }
@@ -1500,10 +1501,10 @@ async function loadCcList(quiet, force) {
       <table class="cc-table"><thead><tr><th class="pick"><input type="checkbox" id="cc-all" aria-label="تحديد كل طلبات الصفحة" /></th><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>الاستلام</th><th>المندوب</th><th>الحالة</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr>
           <td class="pick" data-l="تحديد"><input type="checkbox" data-pick="${i}" aria-label="تحديد الطلب ${esc(r.reference || '')}" ${f.sel.has(r.id) ? 'checked' : ''} /></td>
-          <td data-l="وقت الطلب"><span>${esc(when(r.created_at))}${r.due_day !== r.arrived && !r.postpone_count ? `<small>يُحسب على ${longDay(r.due_day)}</small>` : ''}</span></td>
+          <td data-l="وقت الطلب"><span><span class="nw">${esc(when(r.created_at))}</span>${r.due_day !== r.arrived && !r.postpone_count ? `<small>يُحسب على ${longDay(r.due_day)}</small>` : ''}</span></td>
           <td data-l="المرجع"><bdi>${esc(r.reference || '—')}</bdi></td>
           <td data-l="هاتف العميل">${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : '—'}</td>
-          <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${esc(cleanAddress(r.address) || 'بلا عنوان')}</small></span></td>
+          <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${addressHtml(r.address)}</small></span></td>
           <td data-l="وقت الاستلام">${esc(r.pickup_time || '—')}</td>
           <td data-l="المندوب">${esc(r.agents?.name || '—')}</td>
           <td data-l="الحالة"><span><span class="st ${STATE_CLASS[r.status] || ''}">${esc(r.status)}</span><small>${esc(stateNote(r))}</small></span></td>
@@ -1636,6 +1637,15 @@ function cleanAddress(a) {
     .filter(Boolean).join('\n');
 }
 
+// العنوان للعرض والطباعة: رابط الخريطة الطويل يصير كلمة تُضغط، وتُحذف الرموز. الأصل لا يتغير، ورسالة المندوب تحمل الرابط كاملاً.
+function addressHtml(a) {
+  const urls = [], text = cleanAddress(a).replace(/https?:\/\/\S+/g, u => (urls.push(u), ' '))
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u20E3\u200D]/gu, ' ').replace(/[ \t]*•[ \t]*/g, '، ').replace(/[ \t]+/g, ' ')
+    .split('\n').map(l => l.replace(/^[\s،]+|[\s،]+$/g, '')).filter(Boolean).join('، ').replace(/(?:،\s*){2,}/g, '، ');
+  const maps = [...new Set(urls)].map((u, i) => `<a class="map" href="${esc(u)}" target="_blank" rel="noopener noreferrer">الموقع على الخريطة${i ? ` ${i + 1}` : ''}</a>`);
+  return [text && esc(text), ...maps].filter(Boolean).join('<br>') || 'بلا عنوان';
+}
+
 // كشف الطلبات بحسب التصفية الظاهرة على الشاشة
 const CC_PRINT_MAX = 1000;
 async function printCcList(btn) {
@@ -1659,7 +1669,7 @@ async function printCcList(btn) {
     await LebasReport.print({ title: 'كشف طلبات لباس شراء', sub: 'الطلبات الواردة من بوت واتساب', by: printedBy(),
       meta: [['الفترة', period], ['المحافظة', govName || 'الكل'], ...(f.agent ? [['المندوب', (state.botDays?.agents || []).find(a => String(a.id) === f.agent)?.name]] : []), ...(f.state ? [['الحالة', f.state]] : []), ...(f.q ? [['بحث', f.q]] : [])],
       kpis: [['عدد الطلبات', fmtN(total), list.length < total ? `المطبوع أحدث ${fmtN(list.length)}` : ''], ['عدد العملاء', fmtN(new Set(list.map(r => r.phone)).size), 'بلا تكرار الهاتف'], ...Object.entries(gov).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g, n]) => [g, fmtN(n), 'طلباً'])],
-      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة والعنوان', 'الاستلام', 'المندوب', 'الحالة'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span><br><span class="w">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, `<b>${esc(r.governorates?.name_ar || '—')}</b><br>${esc(cleanAddress(r.address) || 'بلا عنوان')}`, `<span class="w">${esc(r.pickup_time || '—')}</span>`, esc(r.agents?.name || '—'), `<b>${esc(r.status)}</b>${stateNote(r) ? `<br>${esc(stateNote(r))}` : ''}`])) });
+      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة والعنوان', 'الاستلام', 'المندوب', 'الحالة'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span><br><span class="w">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, `<b>${esc(r.governorates?.name_ar || '—')}</b><br>${addressHtml(r.address)}`, `<span class="w">${esc(r.pickup_time || '—')}</span>`, esc(r.agents?.name || '—'), `<b class="w">${esc(r.status)}</b>${stateNote(r) ? `<br>${esc(stateNote(r))}` : ''}`])) });
   } catch (err) { alert('تعذّر تجهيز الكشف: ' + (err.message || err)); }
   finally { btn.disabled = false; btn.textContent = label; }
 }
