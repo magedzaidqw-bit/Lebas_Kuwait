@@ -60,7 +60,7 @@ dialog form,dialog .in{padding:20px 22px}dialog .dh{display:flex;justify-content
 .err{color:var(--red);font-weight:700;min-height:24px;margin:10px 0}
 #toast{position:fixed;bottom:26px;inset-inline-start:50%;transform:translateX(50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:9px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}#toast.on{opacity:1}#toast.r{background:var(--red)}
 .sk{height:64px;border-radius:12px;background:var(--soft);margin-bottom:16px;animation:p 1.2s infinite alternate}.sk.tall{height:280px}@keyframes p{to{opacity:.45}}
-.print{display:none}
+
 @media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:800px){
  .shell{display:block}.side{position:fixed;inset:auto 0 0;height:auto;padding:5px 6px calc(5px + env(safe-area-inset-bottom));z-index:30}.brand,.side .back{display:none}
@@ -73,4 +73,3 @@ dialog form,dialog .in{padding:20px 22px}dialog .dh{display:flex;justify-content
  dialog{width:100vw;max-width:none;margin:auto 0 0;border-radius:14px 14px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media print{html,body{width:auto;overflow:visible}.shell,#toast,dialog{display:none!important}body{background:#fff}.print{display:block;font-size:13px}.print header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:18px}.print header img{height:58px}.print h1{font-size:20px}.print h2{margin:18px 0 8px;font-size:15px}.print table th,.print table tbody tr td{border:1px solid #555;padding:6px 8px}.print th{color:#000}.print .sig{display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:46px}.print .sig div{border-top:1px solid #000;padding-top:6px}@page{margin:15mm}}
