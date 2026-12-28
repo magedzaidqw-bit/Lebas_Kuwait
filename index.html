@@ -145,8 +145,17 @@
   .gov-row i { display: block; height: 12px; background: var(--green); border-radius: 4px 0 0 4px; } .gov-row small { color: var(--ink-soft); }
   #bot-table { margin-top: 16px; } #bot-table summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green-deep); padding: 8px 0; }
   .ops > summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 14px 18px; margin-bottom: 14px; background: var(--paper-soft); border: 1px solid var(--stitch); border-radius: 12px; }
-  .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .quick-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 16px; }
   .quick-links > * { display: block; text-align: right; text-decoration: none; background: var(--paper); border: 1px solid var(--stitch); border-radius: 12px; padding: 13px 15px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .ad summary { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: baseline; cursor: pointer; font-size: 16px; } .ad summary span { color: var(--ink-soft); font-size: 13.5px; font-weight: 600; }
+  .ad-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 4px; } .ad-head input { width: auto; } .ad-head label { font-weight: 700; } .ad-head .btn { margin-inline-start: auto; }
+  .ad-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--stitch); } .ad-name { flex: 1 1 230px; min-width: 0; } .ad-name b { display: block; } .ad-name small { display: block; color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
+  .ad-name .ad-check { color: var(--amber-ink); font-weight: 700; }
+  .ad-marks { display: flex; gap: 6px; } .ad-marks button { min-height: 44px; min-width: 66px; padding: 0 12px; border: 1.5px solid var(--stitch); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; } .ad-marks button:disabled { opacity: .6; cursor: default; }
+  .ad-marks [aria-pressed=true] { opacity: 1; color: #fff; } .m-present[aria-pressed=true] { background: #3F6B2C; border-color: #3F6B2C; } .m-late[aria-pressed=true] { background: #7A560D; border-color: #7A560D; } .m-absent[aria-pressed=true] { background: #8C2F2F; border-color: #8C2F2F; }
+  .ad-marks .m-note { border-color: transparent; background: transparent; text-decoration: underline; min-width: 0; padding: 0 6px; } .ad-leave { font-weight: 700; color: var(--green-deep); } .ad-link { flex-basis: 100%; font-size: 13px; } .ad-link select { width: auto; max-width: 100%; margin-inline-start: 6px; } .ad-row .bot-warn { flex-basis: 100%; margin: 0; }
+  .ad-marks button:focus-visible { outline: 3px solid var(--green-bright); outline-offset: 2px; }
+  @media (max-width: 560px) { .ad-marks { width: 100%; } .ad-marks button { flex: 1; min-width: 0; } }
   .quick-links > *:hover { border-color: var(--green); } .quick-links span { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
   .cc-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
   .cc-filters input[type=date]:invalid:not(:focus)::-webkit-datetime-edit { opacity: 0; } /* تلميح التاريخ الفارغ يظهر معكوس الحروف بالعربية */
@@ -291,6 +300,9 @@ async function botRequests(query, method = 'GET', body = null) {
     return { data: null, error: { message: e.message } };
   }
 }
+
+// بوابات متوقفة بقرار ماجد 28 ديسمبر 2026، وبياناتها محفوظة. احذف الاسم من القائمة لتعود بوابته.
+const FROZEN = ['agent', 'supervisor', 'accountant', 'treasury'];
 
 let state = {
   tab: "manager",
@@ -532,7 +544,7 @@ function renderLanding() {
     { id: "agent", label: "بوابة المندوب", icon: "🚚" },
     { id: "supervisor", label: "بوابة المشرف", icon: "🏬" },
     { id: "accountant", label: "بوابة المحاسب", icon: "🧮" },
-  ];
+  ].filter(d => !FROZEN.includes(d.id));
   content.innerHTML = `
     <div style="max-width:420px; margin:30px auto 0;">
       <p style="text-align:center; color:var(--ink-soft); font-weight:600; margin-bottom:16px;">اختر بوابتك للدخول</p>
@@ -780,7 +792,7 @@ function agentName(id) {
 
 // ---------- render shell ----------
 function render() {
-  if (state.authView === 'app' && state.selectedPortal === 'hr') {
+  if (state.authView === 'app' && (state.selectedPortal === 'hr' || FROZEN.includes(state.profile?.role))) {
     state.selectedPortal = null;
     sessionStorage.setItem('lebas_unlocked', state.profile.id);
     location.href = 'hr.html';
@@ -802,6 +814,7 @@ function render() {
   ];
   const role = state.profile ? state.profile.role : 'manager';
   const tabs = allTabs.filter(t => {
+    if (FROZEN.includes(t.id)) return false;
     if (t.id === 'reports') return role === 'manager';
     if (t.id === 'treasury') return role === 'manager' || role === 'accountant';
     return role === 'manager' || t.id === role;
@@ -1424,11 +1437,95 @@ function printWork() {
       <div class="lr-internal">المستحق في كل يوم: ما وصل فيه قبل نهاية الدوام، وما وصل بعد دوام اليوم السابق، وما أُجّل إليه. ${a.bulk ? `${fmtN(a.bulk)} طلباً سُجّل منفّذاً بحسم اليوم دفعة واحدة، لا طلباً بطلب.` : ''}</div>` });
 }
 
+// ---------- دوام المناديب ----------
+// تسجّله الكول سنتر بضغطة. لا خصم ولا غياب تلقائي، وبجانب كل اسم ما نُفّذ من طلباته في اليوم نفسه
+const MARK = { present: 'حاضر', late: 'متأخر', absent: 'غائب' };
+async function agentWork(day) { // طلبات اليوم من البوت، مجموعة حسب المندوب
+  const out = {};
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await botRequests('view=list&' + new URLSearchParams({ from: day, to: day, page }));
+    if (error || !Array.isArray(data?.rows)) return null;
+    data.rows.forEach(r => { const o = out[r.agents?.name || ''] ||= { due: 0, done: 0 }; o.due++; if (r.status === DONE) o.done++; });
+    if (page * data.pageSize >= data.total) return out;
+  }
+  return null; // أكثر من ألف طلب: لا نعرض عدداً ناقصاً
+}
+let adSeq = 0;
+async function renderAgentsDay(focus) {
+  const box = document.getElementById('agents-day'), seq = ++adSeq; if (!box) return;
+  const day = state.adDay || todayStr();
+  const { data: R, error } = await sb.rpc('hr_agents_day', { p_day: day });
+  if (seq !== adSeq || !box.isConnected) return;
+  if (error) {
+    console.error(error);
+    box.innerHTML = `<div class="card ad"><div class="ad-head"><h2>دوام المناديب</h2></div><p class="bot-warn">تعذّر تحميل حضور المناديب. <button class="btn ghost" id="ad-retry">إعادة المحاولة</button></p></div>`;
+    document.getElementById('ad-retry').onclick = () => renderAgentsDay(); return;
+  }
+  const manager = state.profile.role === 'manager', A = R.agents, n = s => A.filter(a => !a.leave && a.status === s).length, off = R.off;
+  const left = n('none'), sum = [n('present') + n('late') && `${n('present') + n('late')} حضروا`, n('late') && `منهم ${n('late')} متأخر`, n('absent') && `${n('absent')} غائب`, A.some(a => a.leave) && `${A.filter(a => a.leave).length} في إجازة`, left && !off && `${left} لم يُسجّل`].filter(Boolean).join('، ');
+  const open = state.adOpen ?? (!A.length || (left > 0 && !off));
+  box.innerHTML = `<details class="card ad" ${open ? 'open' : ''}><summary><b>دوام المناديب${day === R.today ? ' اليوم' : ''}</b><span>${A.length ? (off ? `${esc(R.holiday || 'إجازة أسبوعية')}${sum ? `، ${sum}` : ''}` : sum) : 'لا مناديب مسجلون'}</span></summary>
+    <div class="ad-head"><label for="ad-day">اليوم</label><input type="date" id="ad-day" value="${day}" max="${R.today}" required /><span class="hint-inline">${longDay(day)}</span>${A.length ? `<button class="btn ghost" id="ad-print" ${A.some(a => a.bot) ? 'disabled' : ''}>🖨 طباعة</button>` : ''}</div>
+    ${!A.length ? `<div class="empty">أضف المناديب في الموارد البشرية أولاً، ليظهروا هنا وتُسجّل الكول سنتر حضورهم.${manager ? '<br><a class="btn" href="hr.html#/employees" style="margin-top:12px; display:inline-block; text-decoration:none;">فتح الموارد البشرية</a>' : ''}</div>` : A.map(a => `
+    <div class="ad-row" data-id="${a.id}"><div class="ad-name"><b>${esc(a.name)}</b><small data-work>${a.bot ? 'جارِ عدّ طلباته...' : manager ? '' : 'لم يُربط باسمه في البوت، فلا تظهر طلباته'}</small>
+      ${a.note ? `<small>ملاحظة: ${esc(a.note)}</small>` : ''}${a.at ? `<small>سجّله ${esc(a.by || '')} ${fmtClock(a.at)}</small>` : ''}</div>
+      ${a.leave ? '<span class="ad-leave">في إجازة معتمدة</span>' : `<div class="ad-marks" role="group" aria-label="حضور ${esc(a.name)}">${Object.entries(MARK).map(([k, t]) => `<button class="m-${k}" data-mark="${k}" aria-pressed="${a.status === k}" ${R.editable ? '' : 'disabled'}>${t}</button>`).join('')}<button class="m-note" data-note ${R.editable ? '' : 'disabled'}>ملاحظة</button></div>`}
+      ${manager && !a.bot ? `<label class="ad-link">اسمه في البوت <select data-link><option value="">اختر ليظهر عدد طلباته</option></select></label>` : ''}</div>`).join('')}
+    ${!R.editable && A.length ? '<p class="hint-inline">مضى أكثر من ثلاثة أيام، فالتصحيح من الموارد البشرية.</p>' : ''}</details>`;
+  const d = box.querySelector('details'); d.ontoggle = () => { state.adOpen = d.open; };
+  document.getElementById('ad-day').onchange = e => { if (!e.target.value || e.target.value > R.today) { e.target.value = day; return; } state.adDay = e.target.value === R.today ? null : e.target.value; state.adOpen = true; renderAgentsDay(); };
+  const save = async (a, status, note, btn) => {
+    box.querySelectorAll('.ad-marks button').forEach(b => b.disabled = true);
+    const { error } = await sb.rpc('hr_mark_agent', { p_employee: a.id, p_day: day, p_status: status, p_note: note });
+    state.adOpen = true;
+    await renderAgentsDay([a.id, btn]);
+    if (error) { const row = document.querySelector(`.ad-row[data-id="${a.id}"]`); row?.insertAdjacentHTML('beforeend', `<p class="bot-warn" role="alert">${esc(/[ء-ي]/.test(error.message) ? error.message : 'لم يُحفظ. تحقق من الإنترنت ثم أعد المحاولة.')}</p>`); }
+  };
+  A.forEach(a => {
+    const row = box.querySelector(`[data-id="${a.id}"]`);
+    // الضغط على الحالة المختارة يلغيها
+    row.querySelectorAll('[data-mark]').forEach(b => b.onclick = () => save(a, a.status === b.dataset.mark ? 'none' : b.dataset.mark, a.note, `[data-mark=${b.dataset.mark}]`));
+    const nb = row.querySelector('[data-note]'); if (nb) nb.onclick = () => {
+      const back = openModal(`ملاحظة عن ${a.name}`, `<div class="field"><label for="ad-note">الملاحظة، ${longDay(day)}</label><input id="ad-note" maxlength="300" value="${esc(a.note || '')}" placeholder="مثل: اتصل واعتذر، السيارة في الصيانة" /></div><button class="btn" id="ad-note-ok" style="width:100%; margin-top:12px;">حفظ</button>`);
+      document.getElementById('ad-note-ok').onclick = () => { const v = document.getElementById('ad-note').value; back.close(); save(a, a.status, v, '[data-note]'); };
+    };
+  });
+  if (focus) box.querySelector(`[data-id="${focus[0]}"] ${focus[1]}`)?.focus();
+  document.getElementById('ad-print')?.addEventListener('click', () => printAgentsDay(R, day));
+  if (!A.length) return;
+  await loadBotDays();
+  if (seq !== adSeq || !box.isConnected) return;
+  const bots = state.botDays?.agents || [], used = new Set(A.map(a => a.bot).filter(Boolean));
+  box.querySelectorAll('[data-link]').forEach(s => {
+    s.insertAdjacentHTML('beforeend', bots.filter(b => !used.has(b.id)).map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join(''));
+    s.onchange = async () => { if (!s.value) return; s.disabled = true; const { error } = await sb.rpc('hr_link_bot_agent', { p_employee: s.closest('.ad-row').dataset.id, p_bot: Number(s.value) }); if (error) alert(error.message); renderAgentsDay(); };
+  });
+  if (!A.some(a => a.bot)) return;
+  const W = await agentWork(day); if (seq !== adSeq || !box.isConnected) return;
+  const start = state.botDays?.start, over = day < R.today || (state.botDays?.settings?.day_end && new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuwait' }) >= state.botDays.settings.day_end);
+  A.forEach(a => {
+    if (!a.bot) return; const el = box.querySelector(`[data-id="${a.id}"] [data-work]`), w = W?.[bots.find(b => b.id === a.bot)?.name] || { due: 0, done: 0 };
+    a.due = W ? w.due : null;
+    a.work = W && start && day >= start && state.botDays.tracking ? w : null;
+    el.textContent = !W ? 'تعذّر عدّ طلباته الآن' : a.work ? `طلباته ${fmtN(w.due)}، نُفّذ منها ${fmtN(w.done)}` : `طلباته ${fmtN(w.due)}، ولم تُسجَّل حالاتها`;
+    // للمراجعة فقط: لا يغيّر الحضور ولا يخصم شيئاً
+    if (a.work && over && !a.leave && ['present', 'late'].includes(a.status) && w.due > 0 && !w.done) el.insertAdjacentHTML('afterend', '<small class="ad-check">سُجّل حاضراً ولم يُنفَّذ له طلب. راجعه.</small>');
+  });
+  const pb = document.getElementById('ad-print'); if (pb) pb.disabled = false; // لا يُطبع قبل اكتمال العدّ
+}
+function printAgentsDay(R, day) {
+  const st = a => a.leave ? 'في إجازة' : MARK[a.status] || 'لم يُسجّل', c = s => R.agents.filter(a => !a.leave && a.status === s).length;
+  LebasReport.print({ title: 'كشف دوام المناديب', by: printedBy(), meta: [['اليوم', fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })]],
+    kpis: [['عدد المناديب', R.agents.length], ['حضروا', c('present') + c('late'), c('late') ? `منهم ${c('late')} متأخر` : ''], ['غائب', c('absent')], ['في إجازة', R.agents.filter(a => a.leave).length]],
+    body: LebasReport.table(['المندوب', 'الحضور', 'طلباته', 'نُفّذ', 'ملاحظة'], R.agents.map(a => [esc(a.name), st(a), a.bot ? a.due ?? 'تعذّر العدّ' : 'غير مربوط بالبوت', a.work ? a.work.done : a.bot ? 'لم تُسجَّل' : '', esc(a.note || '')])) });
+}
+
 // ---------- الكول سنتر: كل طلبات بوت لباس شراء ----------
 function renderCallCenter(el) {
   const f = state.cc || (state.cc = { q: '', gov: '', agent: '', state: '', from: '', to: '', page: 1, sel: new Map() });
   el.innerHTML = `
     <div id="cc-tiles"></div>
+    <div id="agents-day"></div>
     <div class="card cc-filters">
       <div class="wide"><label for="cc-q">بحث برقم الهاتف أو المرجع</label><input id="cc-q" type="search" inputmode="search" dir="ltr" value="${esc(f.q)}" placeholder="5xxxxxxx" /></div>
       <div><label for="cc-gov">المحافظة</label><select id="cc-gov"><option value="">كل المحافظات</option></select></div>
@@ -1458,6 +1555,7 @@ function renderCallCenter(el) {
   document.getElementById('btn-refresh-cc').onclick = () => { loadCcList(); loadCcTiles(true); };
   loadCcTiles();
   loadCcList();
+  renderAgentsDay();
 }
 
 async function loadCcTiles(force) {
@@ -1900,10 +1998,11 @@ function renderManager(el) {
   el.innerHTML = `
     <div class="quick-links">
       <button data-go="call_center">📞 <b>طلبات الكول سنتر</b><span class="opt">كل طلبات البوت والبحث فيها</span></button>
-      <a href="hr.html" id="go-hr">👥 <b>الموارد البشرية</b><span class="opt">الموظفون والوثائق والعهد</span></a>
-      <button data-go="treasury">🏦 <b>الخزينة</b><span class="${pendingTreasury ? '' : 'opt'}">${pendingTreasury ? `${pendingTreasury} بانتظار اعتمادك` : 'لا شيء بانتظار اعتمادك'}</span></button>
+      <a href="hr.html" id="go-hr">👥 <b>الموارد البشرية</b><span class="opt">الموظفون والحضور والإجازات والوثائق</span></a>
+      ${FROZEN.includes('treasury') ? '' : `<button data-go="treasury">🏦 <b>الخزينة</b><span class="${pendingTreasury ? '' : 'opt'}">${pendingTreasury ? `${pendingTreasury} بانتظار اعتمادك` : 'لا شيء بانتظار اعتمادك'}</span></button>`}
     </div>
     <div id="work-stats"></div>
+    <div id="agents-day"></div>
     <div id="bot-stats"></div>
     <details class="ops" id="mgr-ops" ${state.opsOpen ? 'open' : ''}><summary>المناديب والمخزون والعمليات المسجلة</summary>
     <div class="stat-row">
@@ -1964,6 +2063,7 @@ function renderManager(el) {
   document.getElementById('go-hr').onclick = () => sessionStorage.setItem('lebas_unlocked', state.profile.id);
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.tab = b.dataset.go; render(); });
   renderBotStats();
+  renderAgentsDay();
   document.getElementById('btn-add-agent').onclick = openAddAgentModal;
   document.getElementById('btn-add-association').onclick = async () => {
     const nameEl = document.getElementById('assoc-new-name');
