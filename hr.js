@@ -3,7 +3,7 @@
 const sb = supabase.createClient("https://yfaxfwsguepysqhtzifd.supabase.co", "sb_publishable_0QK8Ki285VMpOqofRF9kCw_Y0sPHUnO");
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const kwd = n => `<span class="kw"><span class="num">${Number(n).toFixed(3)}</span> د.ك</span>`;
+const kwd = n => `<span class="kw"><span class="num">${Number(n).toLocaleString("en", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span> د.ك</span>`;
 const digits = s => String(s ?? "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const norm = s => digits(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u064B-\u0652\u0640]/g, "");
 const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date());
