@@ -7,6 +7,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>لباس الكويت</title>
+<meta property="og:title" content="تطبيق لباس الكويت" />
+<meta property="og:description" content="افتح الرابط واضغط «تثبيت» ليصير على شاشة جهازك." />
+<meta property="og:image" content="https://magedzaidqw-bit.github.io/Lebas_Kuwait/assets/icon-512.png" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="apple-touch-icon" href="assets/icon-192.png" />
@@ -2754,49 +2757,40 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<!-- INSTALL BANNER -->
-<div id="install-banner" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:1100;background:#fff;border:1.5px solid #C9BC9C;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;font-family:'Cairo','Tahoma',sans-serif;direction:rtl">
-  <div style="display:flex;align-items:center;gap:10px">
-    <img src="assets/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px" onerror="this.style.display='none'">
-    <div style="flex:1;font-size:13px;color:#2A2620;line-height:1.7"><strong>ثبّت تطبيق لباس</strong>
-      <div id="install-text" style="font-size:12px;color:#6E6656">افتحه بنقرة من شاشة جوالك مباشرة</div></div>
-    <button id="install-btn" style="display:none;background:#3F6B2C;color:#fff;border:none;border-radius:10px;padding:7px 16px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer" onclick="doInstall()">تثبيت</button>
-    <button onclick="dismissInstall()" style="background:none;border:none;font-size:18px;color:#6E6656;cursor:pointer" aria-label="إغلاق">✕</button>
-  </div>
-</div>
+<!-- التثبيت: الرابط المنتهي بـ ?install=1 يفتح نافذة التثبيت فوراً، وبغيره شريط أسفل الصفحة -->
+<style>
+  #install-box { display: none; position: fixed; z-index: 1100; left: 12px; right: 12px; bottom: 12px; max-width: 460px; margin: auto; background: var(--paper); color: var(--ink); border: 1.5px solid var(--stitch); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 12px 14px; }
+  #install-box.on { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #install-box img { width: 44px; height: 44px; border-radius: 10px; } #install-box > div { flex: 1; min-width: 150px; font-size: 13px; line-height: 1.7; } #install-box strong { font-size: 14px; }
+  #install-text ol { margin: 6px 0 0; padding-right: 20px; } #install-btn[hidden] { display: none; }
+  #install-x { background: none; border: none; font: inherit; color: var(--ink-soft); cursor: pointer; min-width: 44px; min-height: 44px; }
+  #install-box.big { top: 0; bottom: 0; height: max-content; width: calc(100% - 24px); flex-direction: column; text-align: center; padding: 28px 22px 14px; gap: 14px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.6); }
+  #install-box.big img { width: 96px; height: 96px; border-radius: 20px; } #install-box.big > div { font-size: 16px; } #install-box.big strong { font-size: 21px; } #install-box.big ol { text-align: right; } #install-box.big #install-btn { width: 100%; min-height: 54px; font-size: 18px; }
+</style>
+<div id="install-box" role="dialog" aria-label="تثبيت تطبيق لباس"><img src="assets/icon-192.png" alt="" /><div><strong>تطبيق لباس</strong><div id="install-text"></div></div><button id="install-btn" class="btn" hidden>تثبيت</button><button id="install-x">لاحقاً</button></div>
 <script>
 (function(){
-  var dp = null, KEY = 'lebas_install_dismissed';
-  function standalone(){ try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch(e){ return false; } }
-  function dismissedRecently(){ try { var t = parseInt(localStorage.getItem(KEY)||'0',10); return t && (Date.now()-t) < 7*24*3600*1000; } catch(e){ return false; } }
-  function show(){ if (standalone() || dismissedRecently()) return; document.getElementById('install-banner').style.display = 'block'; }
-  window.dismissInstall = function(){ document.getElementById('install-banner').style.display = 'none'; try { localStorage.setItem(KEY, String(Date.now())); } catch(e){} };
-  window.doInstall = async function(){
-    if (!dp) return;
-    dp.prompt();
-    try { await dp.userChoice; } catch(e){}
-    dp = null; document.getElementById('install-banner').style.display = 'none';
-  };
-  window.addEventListener('beforeinstallprompt', function(e){
-    e.preventDefault(); dp = e;
-    document.getElementById('install-btn').style.display = 'inline-block';
+  var dp = null, KEY = 'lebas_install_dismissed', $ = function(i){ return document.getElementById(i); }, box = $('install-box'), text = $('install-text'), btn = $('install-btn');
+  var ua = navigator.userAgent || '', big = new URLSearchParams(location.search).get('install') === '1';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAndroid = /Android/i.test(ua);
+  function standalone(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  function dismissed(){ try { var t = +localStorage.getItem(KEY) || 0; return Date.now() - t < 7*24*3600*1000; } catch(e){ return false; } }
+  function hide(){ box.className = ''; }
+  function show(){ if (!standalone() && (big || !dismissed())) box.className = big ? 'on big' : 'on'; }
+  function manual(){
+    if (dp) return;
+    text.innerHTML = isIOS ? '<ol><li>اضغط زر المشاركة <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A7AFF" stroke-width="2" style="vertical-align:-3px" aria-hidden="true"><path d="M12 15V3M8 6.5 12 3l4 3.5M8 10H5v11h14V10h-3"/></svg>، وقد تجده داخل زر <b>⋯</b></li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>اضغط <b>«إضافة»</b></li></ol>'
+      : isAndroid ? 'من قائمة المتصفح <b>⋮</b> اختر <b>«تثبيت التطبيق»</b> أو «إضافة إلى الشاشة الرئيسية». وإن كان مثبتاً فافتحه من شاشة جهازك.'
+      : 'افتح هذا الرابط في متصفح Chrome ليظهر زر التثبيت. وإن كان مثبتاً فافتحه من جهازك.';
     show();
-  });
-  window.addEventListener('appinstalled', function(){ document.getElementById('install-banner').style.display = 'none'; });
-  var ua = navigator.userAgent || '';
-  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  // احتياط: إن لم يُطلق المتصفح حدث التثبيت خلال ثوانٍ (أندرويد) نعرض الطريقة اليدوية بدل أن لا يظهر شيء
-  if (/Android/i.test(ua) && !standalone()) {
-    setTimeout(function(){
-      if (dp) return;
-      document.getElementById('install-text').innerHTML = 'من قائمة المتصفح <strong>⋮</strong> اختر <strong>«تثبيت التطبيق»</strong> أو «إضافة إلى الشاشة الرئيسية»';
-      show();
-    }, 4000);
   }
-  if (isIOS && !standalone()) {
-    document.getElementById('install-text').innerHTML = 'اضغط زر المشاركة <span style="font-size:15px">⎙</span> في المتصفح، ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>';
-    setTimeout(show, 2500);
-  }
+  $('install-x').onclick = function(){ hide(); big = false; try { localStorage.setItem(KEY, String(Date.now())); } catch(e){} };
+  btn.onclick = async function(){ if (!dp) return; var p = dp; dp = null; btn.hidden = true; p.prompt(); try { await p.userChoice; } catch(e){} hide(); };
+  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); dp = e; text.textContent = 'يفتح من شاشة جهازك مباشرة، ويتحدث وحده.'; btn.hidden = false; show(); });
+  addEventListener('appinstalled', hide);
+  if (standalone()) return;
+  if (big) { text.textContent = 'جارِ التجهيز...'; show(); }
+  if (isIOS) manual(); else if (isAndroid || big) setTimeout(manual, 4000);
 })();
 </script>
 </body>
