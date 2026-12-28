@@ -2099,11 +2099,11 @@ function renderManager(el) {
     </div>
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <h2 style="margin:0;">👥 المناديب (${state.agents.length})</h2>
+        <h2 style="margin:0;">👥 المناديب (${state.agents.filter(a => a.status !== 'inactive').length})</h2>
         <button class="btn" id="btn-add-agent">+ إضافة مندوب</button>
       </div>
       <div id="agents-list">${state.agents.length === 0 ? `<div class="empty">لا يوجد مناديب بعد.</div>` :
-        state.agents.map(a => {
+        [false, true].map(old => { const rows = state.agents.filter(a => (a.status === 'inactive') === old).map(a => {
           const b = balancesFor(a.id);
           const monthReading = state.odometer.find(o => o.agent_id === a.id && o.month === curMonth);
           const monthKg = state.collections.filter(c => c.agent_id === a.id && c.collected_at.slice(0,7) === curMonth.slice(0,7)).reduce((s,c) => s + Number(c.weight_kg), 0);
@@ -2125,7 +2125,7 @@ function renderManager(el) {
               <button class="btn ghost btn-delete-agent" data-agent-id="${a.id}" data-agent-name="${esc(a.name)}" style="padding:6px 10px; font-size:12px; color:var(--red-ink); border-color:var(--red-border);">🗑 حذف</button>
             </div>
           </div>`;
-        }).join('')}
+        }).join(''); return old && rows ? `<details id="old-agents" style="margin-top:12px;"><summary>مناديب سابقون، وعملياتهم محفوظة</summary>${rows}</details>` : rows; }).join('')}
       </div>
     </div>
     <div class="card">
