@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#2F5220" />
+<title>الموارد البشرية · لباس الكويت</title>
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hr.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#view">انتقل إلى المحتوى</a>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#/"><img src="assets/icon-192.png" alt="" /><span><b>لباس الكويت</b><small>الموارد البشرية</small></span></a>
+    <nav id="nav" aria-label="أقسام الموارد البشرية"></nav>
+    <a class="back" href="index.html">العودة إلى لباس</a>
+  </aside>
+  <main>
+    <header class="top">
+      <div class="search" id="search-box" hidden><input id="search" type="search" placeholder="ابحث عن موظف أو وثيقة أو عهدة" aria-label="بحث موحّد" autocomplete="off" /><div id="search-results" role="listbox" hidden></div></div>
+      <a class="back-m" href="index.html">العودة إلى لباس</a>
+      <button class="bell" id="bell" aria-label="التنبيهات" hidden></button>
+      <div class="who" id="who"></div>
+    </header>
+    <div id="view" tabindex="-1" aria-live="polite"><div class="sk"></div><div class="sk"></div><div class="sk tall"></div></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="assertive"></div>
+<dialog id="dlg"></dialog>
+<div id="print" class="print"></div>
+<script src="hr.js"></script>
+</body>
+</html>

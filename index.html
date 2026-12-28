@@ -73,6 +73,7 @@
   header.app-header h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--ink); letter-spacing: -0.3px; }
   header.app-header p { margin: 3px 0 0; font-size: 13px; color: var(--ink-soft); font-weight: 500; }
   @media (max-width: 640px) { header.app-header p { display: none; } }
+  @media (max-width: 640px) { header.app-header { flex-wrap: wrap; } #header-actions { flex: 1 0 100%; } #header-actions > div { justify-content: flex-end; } #header-actions > div > div { margin-inline-end: auto; } }
 
   .tabs {
     display: flex; gap: 4px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 0;
@@ -771,6 +772,7 @@ function render() {
         <div style="font-size:13px; font-weight:700; color:var(--ink);">${esc(state.profile.full_name || '')}</div>
         <div style="font-size:11px; color:var(--ink-soft);">${roleLabel(state.profile.role)}</div>
       </div>
+      ${role !== 'partner' ? `<a href="hr.html" id="btn-hr" class="btn ghost" style="padding:8px 12px; font-size:12px; text-decoration:none; white-space:nowrap;">${role === 'manager' ? 'الموارد البشرية' : 'خدماتي'}</a>` : ''}
       <button id="btn-settings" class="btn ghost" style="padding:8px 12px; font-size:12px;">⚙️</button>
       <button id="btn-logout" class="btn ghost" style="padding:8px 12px; font-size:12px;">خروج</button>
     </div>` : '';
@@ -778,6 +780,8 @@ function render() {
   if (logoutBtn) logoutBtn.onclick = handleLogout;
   const settingsBtn = document.getElementById('btn-settings');
   if (settingsBtn) settingsBtn.onclick = openSettingsModal;
+  const hrBtn = document.getElementById('btn-hr');
+  if (hrBtn) hrBtn.onclick = () => sessionStorage.setItem('lebas_unlocked', state.profile.id);
 
   document.getElementById('error-slot').innerHTML = state.error
     ? `<div class="error-banner"><span>⚠️ ${esc(state.error)}</span><button onclick="loadAll()" class="btn ghost" style="padding:6px 10px;">إعادة المحاولة</button></div>`
