@@ -1370,7 +1370,7 @@ async function loadCcList(quiet) {
           <td data-l="وقت الطلب">${esc(when(r.created_at))}</td>
           <td data-l="المرجع"><bdi>${esc(r.reference || '—')}</bdi></td>
           <td data-l="هاتف العميل">${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : '—'}</td>
-          <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${esc(r.address || 'بلا عنوان')}</small></span></td>
+          <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${esc(cleanAddress(r.address) || 'بلا عنوان')}</small></span></td>
           <td data-l="وقت الاستلام">${esc(r.pickup_time || '—')}</td>
           <td data-l="المندوب">${esc(r.agents?.name || '—')}</td>
           <td class="acts"><button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
@@ -1416,7 +1416,7 @@ function openRequestDetailsModal(r) {
       ${row('وقت الطلب', `${fmtDay(kuwaitDay(r.created_at))}، ${fmtClock(r.created_at)}`)}
       ${row('هاتف العميل', r.phone)}
       ${row('المحافظة', r.governorates?.name_ar)}
-      ${row('العنوان', r.address)}
+      ${row('العنوان', cleanAddress(r.address))}
       ${row('وقت الاستلام المفضل', r.pickup_time)}
       ${row('المندوب', r.agents?.name)}
       ${row('هاتف المندوب', r.agents?.phone)}
@@ -1448,7 +1448,7 @@ function notifyAgentWithRequestDetails(r) {
     `المرجع: ${r.reference || '—'}`,
     `هاتف العميل: ${r.phone || '—'}`,
     `المحافظة: ${r.governorates?.name_ar || '—'}`,
-    `العنوان: ${r.address || '—'}`,
+    `العنوان: ${cleanAddress(r.address) || '—'}`,
     `وقت الاستلام: ${r.pickup_time || '—'}`,
   ].join('\n'));
   window.open(`https://wa.me/${String(r.agents.phone).replace(/[^0-9]/g, '')}?text=${text}`, '_blank', 'noopener');
@@ -1476,6 +1476,13 @@ function printBotStats() {
       <h2>الأرقام اليومية</h2><div class="lr-two">${LebasReport.table(heads, rows.slice(0, half))}${LebasReport.table(heads, rows.slice(half))}</div>`, internal: false });
 }
 
+// بعض العملاء يرسلون سؤال البوت مع عنوانهم. يُحذف السؤال من العرض فقط، والطلب المحفوظ لا يتغير
+function cleanAddress(a) {
+  return String(a || '').split(/\r?\n/)
+    .map(l => l.replace(/^[\s📍*]*العنوان[\s*:]*$/u, '').replace(/^[\s📍*]*(?:العنوان[\s*:]*)?اكتب المنطقة والعنوان بالتفصيل\s*[:：]?/u, '').trim())
+    .filter(Boolean).join('\n');
+}
+
 // كشف الطلبات بحسب التصفية الظاهرة على الشاشة
 const CC_PRINT_MAX = 1000;
 async function printCcList(btn) {
@@ -1499,7 +1506,7 @@ async function printCcList(btn) {
     await LebasReport.print({ title: 'كشف طلبات لباس شراء', sub: 'الطلبات الواردة من بوت واتساب', by: printedBy(),
       meta: [['الفترة', period], ['المحافظة', govName || 'الكل'], ...(f.q ? [['بحث', f.q]] : [])],
       kpis: [['عدد الطلبات', fmtN(total), list.length < total ? `المطبوع أحدث ${fmtN(list.length)}` : ''], ['عدد العملاء', fmtN(new Set(list.map(r => r.phone)).size), 'بلا تكرار الهاتف'], ...Object.entries(gov).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g, n]) => [g, fmtN(n), 'طلباً'])],
-      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة', 'العنوان', 'الاستلام', 'المندوب'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span> <span class="w tm">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, esc(r.governorates?.name_ar || '—'), esc(r.address || '—'), esc(r.pickup_time || '—'), esc(r.agents?.name || '—')])) });
+      body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة', 'العنوان', 'الاستلام', 'المندوب'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span> <span class="w tm">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, esc(r.governorates?.name_ar || '—'), esc(cleanAddress(r.address) || '—'), esc(r.pickup_time || '—'), esc(r.agents?.name || '—')])) });
   } catch (err) { alert('تعذّر تجهيز الكشف: ' + (err.message || err)); }
   finally { btn.disabled = false; btn.textContent = label; }
 }
