@@ -306,6 +306,7 @@ async function botRequests(query, method = 'GET', body = null) {
       method, headers: { Authorization: `Bearer ${session.access_token}`, ...(body && { 'Content-Type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }),
     });
     const data = await res.json().catch(() => null);
+    if (res.status === 401) return { data: null, error: { message: 'انتهت الجلسة. اضغط «خروج» ثم سجّل الدخول من جديد' } };
     if (!res.ok) return { data: null, error: { message: data?.message || `خطأ ${res.status}` } };
     return { data, error: null };
   } catch (e) {
@@ -505,7 +506,7 @@ async function loadProfileAndProceed(email) {
       state.authError = notFound
         ? "تم تسجيل الدخول، لكن لا يوجد حساب مرتبط بك في النظام. تواصل مع المدير."
         : "تعذّر تحميل بيانات الحساب: " + (error ? error.message : "خطأ غير معروف") + " (راجع Console للتفاصيل)";
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       state.authView = 'login';
       render();
       return;
@@ -517,7 +518,7 @@ async function loadProfileAndProceed(email) {
     if (state.selectedPortal && data.role !== state.selectedPortal && !(state.selectedPortal === 'hr' && data.role !== 'partner')) {
       state.authError = `هذا الحساب مسجّل كـ "${roleLabel(data.role)}"، وليس "${state.selectedPortal === 'hr' ? 'الموارد البشرية' : roleLabel(state.selectedPortal)}". ادخل من البوابة الصحيحة، أو تواصل مع المدير إذا كنت تظن أن هذا خطأ.`;
       state.profile = null;
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       state.authView = 'login';
       render();
       return;
@@ -683,7 +684,7 @@ function renderBiometricLockScreen() {
   };
   document.getElementById('btn-bio-unlock').onclick = doUnlock;
   document.getElementById('btn-bio-fallback').onclick = async () => {
-    await sb.auth.signOut();
+    await sb.auth.signOut({ scope: 'local' });
     state.profile = null;
     state.authView = 'login';
     render();
@@ -692,7 +693,7 @@ function renderBiometricLockScreen() {
 
 async function handleLogout() {
   LebasReport.clear();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: 'local' });
   state.profile = null;
   state.agents = null; state.collections = null; state.warehouse = null; state.payments = null;
   state.authView = 'landing';
