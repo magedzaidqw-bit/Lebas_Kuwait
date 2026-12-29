@@ -54,7 +54,7 @@ create table public.payroll_lines (
   id uuid primary key default gen_random_uuid(), slip_id uuid not null references public.payroll_slips(id) on delete cascade, employee_id uuid not null references public.employees(id),
   kind text not null check (kind in ('basic','allowance','overtime','bonus','unpaid','sick','absence','advance','insurance','debt')),
   label text not null check (btrim(label) <> '' and length(label) <= 120), qty numeric(10,2), amount numeric(12,3) not null check (amount >= 0),
-  sources uuid[] not null default '{}', auto boolean not null default true, applied boolean not null default true, note text check (length(note) <= 300),
+  sources uuid[] not null default '{}', auto boolean not null default true, applied boolean not null default true, undecided boolean not null default false, note text check (length(note) <= 300),
   created_by uuid references public.app_users(id), created_at timestamptz not null default now()
 );
 create index on public.payroll_lines (slip_id); create index on public.payroll_lines (employee_id); create index on public.payroll_lines using gin (sources);
@@ -85,18 +85,18 @@ create function public.hr_wage_on(emp uuid, d date) returns numeric language sql
 -- أيام العمل الفعلية في الشهر: كل أيامه عدا الراحة الأسبوعية. العطلة الرسمية مدفوعة فتُعد
 create function public.hr_pay_days(emp uuid, m date) returns setof date language sql stable security definer set search_path = '' as $$
  select g::date from generate_series(date_trunc('month', m::timestamp), date_trunc('month', m::timestamp) + interval '1 month - 1 day', '1 day') g where not extract(dow from g)::int = any ((select off from public.hr_shift_on(emp, g::date))::int[]) $$;
--- قيد رفضه المدير في الخزينة: كأنه لم يُقيَّد، فيُعاد تسجيله
-create function public.hr_payroll_void(p_entry uuid) returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.treasury_entries where id = p_entry and status = 'rejected') $$;
+-- قيد رفضه المدير في الخزينة أو حُذف منها: كأنه لم يُقيَّد، فيُعاد تسجيله. الحذف يفرّغ الرابط، فالرابط الفارغ حكمه حكم المرفوض
+create function public.hr_payroll_void(p_entry uuid) returns boolean language sql stable security definer set search_path = '' as $$ select not exists (select 1 from public.treasury_entries where id = p_entry and status <> 'rejected') $$;
 create function public.hr_payroll_voided() returns table (id uuid, kind text) language sql stable security definer set search_path = '' as $$
- select r.id, 'run' from public.payroll_runs r where public.hr_payroll_void(r.treasury_entry_id) and (public.hr_is_admin() or public.hr_is_accountant())
- union all select a.id, 'advance' from public.hr_advances a where public.hr_payroll_void(a.treasury_entry_id) and (public.hr_is_admin() or public.hr_is_accountant() or a.employee_id = public.hr_my_employee()) $$;
+ select r.id, 'run' from public.payroll_runs r where r.treasury_entry_id is not null and public.hr_payroll_void(r.treasury_entry_id) and (public.hr_is_admin() or public.hr_is_accountant())
+ union all select a.id, 'advance' from public.hr_advances a where a.paid_on is not null and public.hr_payroll_void(a.treasury_entry_id) and (public.hr_is_admin() or public.hr_is_accountant() or a.employee_id = public.hr_my_employee()) $$;
 -- المتبقي: لا ينقصه قسط في مسودة ولا في مسير لم يُعتمد. ومن يحسب مسيراً أو سداداً يحدد ما يحجزه
 create function public.hr_advance_left(p_id uuid, p_except uuid default null, p_status text[] default '{approved,paid}') returns numeric language sql stable security definer set search_path = '' as $$
  select a.amount - coalesce((select sum(amount) from public.hr_advance_repayments where advance_id = a.id and not public.hr_payroll_void(treasury_entry_id)), 0)
    - coalesce((select sum(l.amount) from public.payroll_lines l join public.payroll_slips s on s.id = l.slip_id join public.payroll_runs r on r.id = s.run_id where l.kind = 'advance' and l.applied and not s.excluded and r.status = any (p_status) and a.id = any (l.sources) and s.run_id is distinct from p_except), 0)
  from public.hr_advances a where a.id = p_id $$;
 
--- أقساط السلف ثم المجاميع. تُستدعى بعد كل تغيير في بنود القسيمة
+-- أقساط السلف ثم المجاميع. لا قسط قبل أن يعتمد المدير قيد الصرف في الخزينة. تُستدعى بعد كل تغيير في بنود القسيمة
 create function public.hr_slip_total(p_slip uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare s public.payroll_slips; m date; earned numeric; cap numeric; a record; v numeric; g numeric; d numeric; b text[];
 begin
@@ -106,7 +106,7 @@ begin
   cap := trunc(greatest(earned, 0) * public.hr_setting('advance_cap')::numeric / 100, 3) - coalesce((select sum(amount) from public.payroll_lines where slip_id = p_slip and kind = 'debt' and applied), 0);
   b := array_remove(s.blockers, 'دين للشركة فوق حد الاستقطاع'); if cap < 0 then b := b || 'دين للشركة فوق حد الاستقطاع'::text; end if;
   if not s.excluded then
-    for a in select * from public.hr_advances where employee_id = s.employee_id and status = 'approved' and paid_on < m + interval '1 month' and start_month <= m and not public.hr_payroll_void(treasury_entry_id) order by created_at loop
+    for a in select * from public.hr_advances where employee_id = s.employee_id and status = 'approved' and paid_on < m + interval '1 month' and start_month <= m and exists (select 1 from public.treasury_entries where id = treasury_entry_id and status = 'approved') order by created_at loop
       v := least(a.installment, public.hr_advance_left(a.id, s.run_id, '{draft,submitted,approved,paid}'), cap); continue when v is null or v <= 0;
       insert into public.payroll_lines (slip_id, employee_id, kind, label, amount, sources) values (p_slip, s.employee_id, 'advance', 'قسط السلفة رقم ' || a.no, v, array[a.id]); cap := cap - v;
     end loop;
@@ -124,7 +124,7 @@ begin
   delete from public.payroll_slips s using public.employees p where s.run_id = r.id and p.id = s.employee_id and (coalesce(p.start_date, p.hire_date) > z or p.ended_on < m);
   for e in select p.*, coalesce(p.start_date, p.hire_date) as from_day from public.employees p where (coalesce(p.start_date, p.hire_date) is null or coalesce(p.start_date, p.hire_date) <= z) and (p.ended_on is null or p.ended_on >= m) order by p.employee_no loop
     insert into public.payroll_slips (run_id, employee_id) values (r.id, e.id) on conflict (run_id, employee_id) do update set month_days = 0 returning id into v_slip;
-    select applied, sources, note, created_by into was from public.payroll_lines where slip_id = v_slip and kind = 'absence';
+    select applied, undecided, sources, note, created_by into was from public.payroll_lines where slip_id = v_slip and kind = 'absence';
     delete from public.payroll_lines where slip_id = v_slip and auto; b := '{}'; a := '{}';
     select count(*) into w from public.hr_pay_days(e.id, m); if w = 0 then raise exception 'لا أيام عمل في جدول أحد الموظفين هذا الشهر'; end if;
     select count(*) into n from public.hr_pay_days(e.id, m) g where g >= e.from_day and (e.ended_on is null or g <= e.ended_on);
@@ -152,11 +152,11 @@ begin
     if exists (select 1 from public.hr_leaves where employee_id = e.id and status = 'pending' and start_day <= z and end_day >= m) then a := a || 'طلب إجازة ينتظر القرار'::text; end if;
     -- الغياب بلا عذر يُعرض ولا يُخصم حتى يقرره مسؤول الموارد
     select count(*), round(coalesce(sum(public.hr_wage_on(e.id, h.day)), 0) / w, 3), array_agg(h.id) into n, q, ids from public.hr_attendance h where h.employee_id = e.id and h.day between m and z and h.status = 'absent' and not h.excused and h.day >= e.from_day and (e.ended_on is null or h.day <= e.ended_on) and not public.hr_off(e.id, h.day) and not public.hr_on_leave(e.id, h.day);
-    -- القرار يخص الأيام التي رآها صاحبه. إن زاد عليها يوم سقط القرار وعاد السؤال
+    -- القرار يخص الأيام التي رآها صاحبه. إن زاد عليها يوم سقط القرار، ولا يُرفع المسير حتى يقرر من جديد، ولو أُعيد الحساب
     if n > 0 then
       keep := coalesce(was.applied and ids <@ was.sources, false);
-      insert into public.payroll_lines (slip_id, employee_id, kind, label, qty, amount, applied, sources, note, created_by) values (v_slip, e.id, 'absence', 'غياب بلا عذر', n, least(q, earned), keep, ids, case when keep then was.note end, case when keep then was.created_by end);
-      if not keep then a := a || case when was.applied then 'غياب بلا عذر تغيّر بعد قرار خصمه' else 'غياب بلا عذر لم يُقرر خصمه' end::text; end if;
+      insert into public.payroll_lines (slip_id, employee_id, kind, label, qty, amount, applied, undecided, sources, note, created_by) values (v_slip, e.id, 'absence', 'غياب بلا عذر', n, least(q, earned), keep, not keep and coalesce(was.applied or was.undecided, false), ids, case when keep then was.note end, case when keep then was.created_by end);
+      if not keep then a := a || case when was.applied or was.undecided then 'غياب بلا عذر تغيّر بعد قرار خصمه' else 'غياب بلا عذر لم يُقرر خصمه' end::text; end if;
     end if;
     -- الإضافي المعتمد في الشهر، وما اعتُمد متأخراً من شهر أُغلق مسيره
     for x in select f.rate, sum(o.minutes) as mins, array_agg(o.id) as ids, round(sum(public.hr_wage_on(e.id, o.day) / (select count(*) from public.hr_pay_days(e.id, o.day)) / coalesce(k.minutes, extract(epoch from k.e - k.s) / 60 - case when k.e - k.s > interval '5 hours' then public.hr_setting('break_minutes')::int else 0 end) * o.minutes * public.hr_setting(f.rate)::numeric), 3) as amt
@@ -166,6 +166,7 @@ begin
       insert into public.payroll_lines (slip_id, employee_id, kind, label, qty, amount, sources) values (v_slip, e.id, 'overtime', case x.rate when 'ot_rate' then 'عمل إضافي' when 'ot_rest_rate' then 'عمل إضافي في الراحة الأسبوعية' else 'عمل إضافي في عطلة رسمية' end, round(x.mins / 60.0, 2), x.amt, x.ids);
     end loop;
     if exists (select 1 from public.hr_requests where employee_id = e.id and kind = 'overtime' and status = 'pending' and day between m and z) then a := a || 'عمل إضافي ينتظر القرار'::text; end if;
+    if exists (select 1 from public.hr_advances v join public.treasury_entries t on t.id = v.treasury_entry_id where v.employee_id = e.id and v.status = 'approved' and v.start_month <= m and t.status = 'pending') then a := a || 'سلفة ينتظر قيد صرفها اعتماد المدير، فلا قسط لها بعد'::text; end if;
     if not exists (select 1 from public.hr_bank_accounts where employee_id = e.id) then a := a || 'بلا حساب بنكي مسجل'::text; end if;
     if e.status = 'suspended' then a := a || 'موقوف عن العمل'::text; end if;
     update public.payroll_slips set month_days = w, paid_days = (select count(*) from public.hr_pay_days(e.id, m) g where g >= e.from_day and (e.ended_on is null or g <= e.ended_on)), blockers = b, warnings = a where id = v_slip;
@@ -216,7 +217,7 @@ begin
   select * into l from public.payroll_lines where id = p_line; if l.id is null then raise exception 'البند غير موجود'; end if; perform public.hr_draft_slip(l.slip_id);
   if l.auto and l.kind <> 'absence' then raise exception 'هذا البند محسوب من سجله، ويتغير بتغييره'; end if;
   if p_on is null then raise exception 'حدد القرار'; end if;
-  if not l.auto and not p_on then delete from public.payroll_lines where id = p_line; else update public.payroll_lines set applied = p_on, note = nullif(btrim(p_note), ''), created_by = public.hr_me() where id = p_line; end if;
+  if not l.auto and not p_on then delete from public.payroll_lines where id = p_line; else update public.payroll_lines set applied = p_on, undecided = false, note = nullif(btrim(p_note), ''), created_by = public.hr_me() where id = p_line; end if;
   perform public.hr_slip_total(l.slip_id);
 end $$;
 create function public.hr_payroll_exclude(p_slip uuid, p_on boolean, p_note text default null) returns void language plpgsql security definer set search_path = '' as $$
@@ -234,16 +235,17 @@ begin
   select string_agg(e.full_name_ar || ': ' || array_to_string(s.blockers, '، '), '، ') into n from public.payroll_slips s join public.employees e on e.id = s.employee_id where s.run_id = p_run and not s.excluded and s.blockers <> '{}';
   if n is not null then raise exception 'أكمل النواقص أولاً. %', n; end if;
   select string_agg(e.full_name_ar, '، ') into n from public.payroll_slips s join public.employees e on e.id = s.employee_id where s.run_id = p_run and not s.excluded and 'غياب بلا عذر تغيّر بعد قرار خصمه' = any (s.warnings);
-  if n is not null then raise exception 'تغيّر الغياب بعد قرار خصمه. اضغط «إعادة الحساب» وقرر من جديد: %', n; end if;
+  if n is not null then raise exception 'تغيّر الغياب بعد قرار خصمه. اضغط «إعادة الحساب»، ثم اختر الخصم أو عدمه: %', n; end if;
   update public.payroll_runs set status = 'submitted', submitted_by = public.hr_me(), submitted_at = now(), note = null where id = p_run;
 end $$;
--- p_net: الصافي الذي رآه المدير. إن اختلف فالمسير تغير بعد فتحه الصفحة
-create function public.hr_payroll_decide(p_run uuid, p_ok boolean, p_net numeric, p_note text default null) returns void language plpgsql security definer set search_path = '' as $$
+-- p_seen: وقت الرفع الذي رآه المدير. وp_net: الصافي الذي رآه. إن اختلف فالمسير تغير بعد فتحه الصفحة
+create function public.hr_payroll_decide(p_run uuid, p_ok boolean, p_net numeric, p_note text default null, p_seen timestamptz default null) returns void language plpgsql security definer set search_path = '' as $$
 declare r public.payroll_runs; old jsonb; now_ jsonb; who text;
 begin
   if not public.hr_is_manager() then raise exception 'اعتماد المسير للمدير' using errcode = '42501'; end if; perform pg_advisory_xact_lock(hashtext('payroll'));
   select * into r from public.payroll_runs where id = p_run for update; if r.status is distinct from 'submitted' then raise exception 'المسير لا ينتظر الاعتماد'; end if;
   if p_ok is null or not p_ok and coalesce(btrim(p_note), '') = '' then raise exception 'اكتب سبب الإعادة'; end if;
+  if p_ok and p_seen is distinct from r.submitted_at then raise exception 'رُفع المسير من جديد بعد فتح الصفحة. حدّثها وراجعه'; end if;
   if p_ok and p_net is distinct from (select sum(net) from public.payroll_slips where run_id = p_run and not excluded) then raise exception 'تغير المسير بعد فتح الصفحة. حدّثها وراجعه'; end if;
   if p_ok then
     old := public.hr_payroll_print(p_run); perform public.hr_payroll_fill(p_run); now_ := public.hr_payroll_print(p_run);
@@ -261,13 +263,16 @@ begin
   update public.payroll_runs set status = 'draft', note = btrim(p_note) where id = p_run and status = 'approved'; if not found then raise exception 'المسير ليس معتمداً'; end if;
 end $$;
 create function public.hr_payroll_pay(p_slips uuid[], p_method text, p_on date, p_ref text default null) returns integer language plpgsql security definer set search_path = '' as $$
-declare v_run uuid; n int; c int;
+declare v_run uuid; n int; c int; bad text;
 begin
   if not (public.hr_is_manager() or public.hr_is_accountant()) then raise exception 'تسجيل الدفع للمدير أو المحاسب' using errcode = '42501'; end if; perform pg_advisory_xact_lock(hashtext('payroll'));
   if p_method is null or p_method not in ('bank','cash') then raise exception 'اختر طريقة الدفع'; end if; if p_on is null or p_on > public.hr_today() then raise exception 'تاريخ الدفع ليس في المستقبل'; end if;
   select count(distinct s.run_id), min(s.run_id::text)::uuid, count(*) into c, v_run, n from public.payroll_slips s join public.payroll_runs r on r.id = s.run_id where s.id = any (p_slips) and r.status = 'approved' and not s.excluded and s.paid_on is null;
   if n = 0 or n <> cardinality(p_slips) or c <> 1 then raise exception 'اختر قسائم معتمدة لم تُدفع من شهر واحد'; end if;
   if p_on < (select month from public.payroll_runs where id = v_run) then raise exception 'تاريخ الدفع قبل شهر المسير'; end if;
+  -- قسط سلفة سقط قيد صرفها بعد اعتماد المسير: لا تُدفع القسيمة ناقصة
+  select string_agg('السلفة رقم ' || a.no, '، ') into bad from public.payroll_lines l join public.hr_advances a on a.id = any (l.sources) where l.slip_id = any (p_slips) and l.kind = 'advance' and l.applied and public.hr_payroll_void(a.treasury_entry_id);
+  if bad is not null then raise exception 'رُفض قيد الصرف أو حُذف بعد خصم القسط: %. أعد صرفها، أو يفتح المدير المسير للتصحيح فيسقط القسط', bad; end if;
   update public.payroll_slips set paid_on = p_on, method = p_method, pay_ref = nullif(btrim(p_ref), ''), paid_by = public.hr_me() where id = any (p_slips);
   if not exists (select 1 from public.payroll_slips where run_id = v_run and not excluded and paid_on is null) then update public.payroll_runs set status = 'paid' where id = v_run; end if;
   return n;
@@ -314,7 +319,7 @@ begin
 end $$;
 create function public.hr_advance_cancel(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  update public.hr_advances set status = 'cancelled' where id = p_id and (paid_on is null or public.hr_payroll_void(treasury_entry_id) and public.hr_advance_left(id, null, '{draft,submitted,approved,paid}') = amount) and (status = 'pending' and employee_id = public.hr_my_employee() or status in ('pending','approved') and public.hr_is_manager()); if not found then raise exception 'لا يمكن إلغاء هذه السلفة'; end if;
+  update public.hr_advances set status = 'cancelled', paid_on = null, method = null where id = p_id and (paid_on is null or public.hr_payroll_void(treasury_entry_id) and public.hr_advance_left(id, null, '{draft,submitted,approved,paid}') = amount) and (status = 'pending' and employee_id = public.hr_my_employee() or status in ('pending','approved') and public.hr_is_manager()); if not found then raise exception 'لا يمكن إلغاء هذه السلفة'; end if;
 end $$;
 create function public.hr_advance_pay(p_id uuid, p_method text, p_on date) returns void language plpgsql security definer set search_path = '' as $$
 declare a public.hr_advances; i uuid;
