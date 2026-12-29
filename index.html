@@ -1400,7 +1400,7 @@ function openPostpone(r) {
     <p class="pp-who"><b dir="ltr">${esc(r.phone || r.reference || '')}</b>، ${esc(r.governorates?.name_ar || 'بلا محافظة')}${r.agents?.name ? `، المندوب ${esc(r.agents.name)}` : ''}</p>
     ${already ? `<p class="bot-warn">هذا الطلب محسوب على ${toDay(r.due_day)} من نفسه. أجّله فقط إن أراد العميل يوماً بعده.</p>` : ''}
     <p class="pp-q" id="pp-d">إلى أي يوم؟</p><div class="st-opts pp" role="radiogroup" aria-labelledby="pp-d">${days.map((d, i) => `<label><input type="radio" name="d" value="${d}" ${i ? '' : 'checked'} />${dayName(d)}</label>`).join('')}<label><input type="radio" name="d" value="" />يوم آخر</label></div>
-    <div data-date hidden style="margin-bottom:14px;"><label for="pp-date">اختر اليوم</label><input type="date" id="pp-date" min="${addDays(today, 1)}" max="${addDays(today, 90)}" /></div>
+    <div data-date hidden style="margin-bottom:14px;"><label for="pp-date">اختر اليوم</label><input type="date" id="pp-date" min="${addDays(r.status === POSTPONED ? today : base, 1)}" max="${addDays(today, 90)}" /></div>
     <p class="pp-q" id="pp-w">لماذا؟</p><div class="st-opts pp" role="radiogroup" aria-labelledby="pp-w">${REASONS[POSTPONED].map(x => `<label><input type="radio" name="w" value="${x}" />${x}</label>`).join('')}</div>
     <div data-note hidden><label for="pp-note">اكتب السبب</label><input id="pp-note" maxlength="300" /></div>
     <p class="m-err" role="alert"></p>
@@ -1440,10 +1440,10 @@ async function renderDue() {
 }
 // تغيير حالة طلب أو عدة طلبات
 function openStatusModal(rows) {
-  const one = rows.length === 1 ? rows[0] : null, decided = one && STATE_CLASS[one.status] && one.status !== OPEN, tomorrow = addDays(todayStr(), 1);
+  const one = rows.length === 1 ? rows[0] : null, decided = one && STATE_CLASS[one.status] && one.status !== OPEN, tomorrow = addDays(todayStr(), 1), after = one?.status === OPEN && one.due_day >= tomorrow ? addDays(one.due_day, 1) : tomorrow;
   const m = openModal(one ? `حالة الطلب ${one.reference || ''}` : `حالة ${rows.length} طلبات محددة`, `<form>
     <div class="st-opts" role="radiogroup" aria-label="الحالة">${[DONE, POSTPONED, REJECTED, CANCELLED, ...(decided || !one ? ['جديد'] : [])].map(x => `<label><input type="radio" name="st" value="${x}" required ${one?.status === x ? 'checked' : ''} />${x === 'جديد' ? 'إلغاء الحالة، لم يُحسم' : x}</label>`).join('')}</div>
-    <div data-for="${POSTPONED}" hidden><label for="st-to">الموعد الجديد</label><input type="date" id="st-to" min="${tomorrow}" max="${addDays(tomorrow, 89)}" value="${one?.status === POSTPONED ? one.due_day : tomorrow}" /></div>
+    <div data-for="${POSTPONED}" hidden><label for="st-to">الموعد الجديد</label><input type="date" id="st-to" min="${after}" max="${addDays(tomorrow, 89)}" value="${one?.status === POSTPONED ? one.due_day : after}" /></div>
     <div data-why hidden style="margin-top:12px;"><label for="st-why"></label><select id="st-why"></select></div>
     <div data-why hidden style="margin-top:12px;"><label for="st-note">ملاحظة</label><input id="st-note" maxlength="300" value="${esc(one?.note || '')}" placeholder="اختيارية، وتلزم مع «سبب آخر»" /></div>
     <p class="m-err" role="alert"></p>
