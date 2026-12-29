@@ -52,6 +52,19 @@ const LebasReport = (() => {
     #lebas-report dt { color: #58595B; font-size: 9pt; } #lebas-report dd { margin: 0; font-weight: 700; } #lebas-report dd.no { font-weight: 500; color: #8A8B8D; }
     #lebas-report .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 60px; break-inside: avoid; } #lebas-report .sig div { border-top: 1px solid #4A4A52; padding-top: 6px; text-align: center; font-weight: 700; }
     #lebas-report .lr-internal { margin-top: 16px; padding-top: 8px; border-top: 1px dashed #7DC242; font-size: 8.5pt; color: #58595B; break-inside: avoid; }
+    #lebas-report .lr-lead { margin: 0 0 12px; font-size: 12.5pt; font-weight: 800; color: #2F2F33; }
+    #lebas-report .lr-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    #lebas-report .lr-cards div { border-radius: 9px; padding: 9px 14px 8px; color: #fff; break-inside: avoid; }
+    #lebas-report .lr-cards span, #lebas-report .lr-cards small { display: block; font-size: 9.5pt; font-weight: 700; } #lebas-report .lr-cards small { font-size: 8.5pt; }
+    #lebas-report .lr-cards b { display: block; font-size: 30pt; line-height: 1.25; font-weight: 800; }
+    #lebas-report .lr-sum h2 { margin: 13px 0 7px !important; }
+    #lebas-report .lr-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; break-inside: avoid; }
+    #lebas-report .lr-donut { display: grid; grid-template-columns: 138px 1fr; gap: 12px; align-items: center; }
+    #lebas-report .lr-leg div { display: grid; grid-template-columns: 12px 1fr auto 32px; gap: 6px; align-items: center; padding: 3px 0; font-size: 9.5pt; } #lebas-report .lr-leg span { white-space: nowrap; font-size: 9pt; } #lebas-report .lr-leg i { width: 12px; height: 12px; border-radius: 3px; } #lebas-report .lr-leg small { color: #58595B; }
+    #lebas-report .lr-ag { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin-bottom: 7px; font-size: 9.5pt; } #lebas-report .lr-ag span { font-weight: 700; }
+    #lebas-report .lr-stack { grid-column: 1 / -1; display: flex; gap: 2px; height: 17px; border-radius: 4px; overflow: hidden; } #lebas-report .lr-stack i { display: flex; align-items: center; justify-content: center; font: 800 8.5pt/1 Cairo, Tahoma, sans-serif; color: #fff; min-width: 3px; }
+    #lebas-report .lr-duo .lr-bar { grid-template-columns: 118px 1fr 62px; gap: 8px; font-size: 9pt; }
+    #lebas-report .lr-foot { margin: 12px 0 0; padding-top: 7px; border-top: 1px dashed #7DC242; font-size: 8.5pt; color: #58595B; }
     #lebas-report svg { display: block; width: 100%; height: auto; break-inside: avoid; }
   }`;
   // الشعار يُحمَّل مرة واحدة خارج التقرير، فلا تُفتح نافذة الطباعة قبله ولا تتعطل إن تأخر

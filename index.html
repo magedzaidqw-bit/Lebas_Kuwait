@@ -1664,7 +1664,7 @@ function renderCallCenter(el) {
       <div class="cc-quick">
         <button class="btn ghost" data-quick="0">اليوم</button><button class="btn ghost" data-quick="1">أمس</button>
         <button class="btn ghost" data-quick="next">أيام قادمة</button><button class="btn ghost" data-quick="7">7 أيام مع اليوم</button><button class="btn ghost" data-quick="all">كل الطلبات</button>
-        <button class="btn ghost" id="btn-refresh-cc">تحديث</button><button class="btn" id="btn-print-cc">🖨 طباعة الكشف</button>
+        <button class="btn ghost" id="btn-refresh-cc">تحديث</button><button class="btn ghost" id="btn-print-cc">🖨 كشف تفصيلي</button><button class="btn" id="btn-sum-cc">📊 ملخص تقرير</button>
       </div>
     </div>
     <div id="cc-list"><div class="card"><div class="loading">جارِ تحميل الطلبات...</div></div></div>`;
@@ -1680,6 +1680,7 @@ function renderCallCenter(el) {
     apply();
   });
   document.getElementById('btn-print-cc').onclick = e => printCcList(e.currentTarget);
+  document.getElementById('btn-sum-cc').onclick = openSummaryModal;
   document.getElementById('btn-refresh-cc').onclick = () => { loadCcList(); loadCcTiles(true); };
   loadCcTiles();
   loadCcList();
@@ -1904,6 +1905,70 @@ async function printCcList(btn) {
       body: LebasReport.table(['م', 'وقت الطلب', 'المرجع', 'هاتف العميل', 'المحافظة والعنوان', 'الاستلام', 'المندوب', 'الحالة'], list.map((r, i) => [i + 1, `<span class="w">${esc(fmtDay(kuwaitDay(r.created_at), { day: 'numeric', month: 'numeric', year: 'numeric' }))}</span><br><span class="w">${esc(fmtClock(r.created_at))}</span>`, `<span class="n">${esc(r.reference)}</span>`, `<span class="n">${esc(r.phone)}</span>`, `<b>${esc(r.governorates?.name_ar || '—')}</b><br>${addressHtml(r.address)}`, `<span class="w">${esc(r.pickup_time || '—')}</span>`, esc(r.agents?.name || '—'), `<b class="w">${esc(r.status)}</b>${stateNote(r) ? `<br>${esc(stateNote(r))}` : ''}`])) });
   } catch (err) { alert('تعذّر تجهيز الكشف: ' + (err.message || err)); }
   finally { btn.disabled = false; btn.textContent = label; }
+}
+
+// ---------- ملخص تقرير: صفحة واحدة لمجموعة الإدارة، بلا هاتف ولا عنوان ----------
+const SUM_KEYS = [['done', 'منفّذ', '#3F8F2A'], ['postponed', 'مؤجل', '#3E7CB8'], ['cancelled', 'ملغي من العميل', '#C8453B'], ['open', 'لم يُحسم بعد', '#E3A72F'], ['rejected', 'مرفوض من المندوب', '#7A4E8F']];
+const sumAll = x => SUM_KEYS.reduce((a, [k]) => a + x[k], 0);
+// كل طلب يُحسب في يوم عمله. والمؤجل يُحسب في اليوم الذي أُجّل منه، ثم في موعده الجديد
+function summaryData(B, from, to) {
+  const L = B.work.filter(x => x.d >= from && x.d <= to), t = workSum(L), gov = {}, days = B.days.filter(x => x.d >= from && x.d <= to);
+  days.forEach(x => Object.entries(x.gov || {}).forEach(([g, n]) => { gov[g] = (gov[g] || 0) + n; }));
+  return { L, t, all: sumAll(t), arrived: days.reduce((a, x) => a + x.n, 0), gov: Object.entries(gov).sort((a, b) => b[1] - a[1]),
+    agents: agentSum(B, L).filter(sumAll).sort((a, b) => sumAll(b) - sumAll(a)), why: tally(inDays(B.why, L), x => `${x.state === POSTPONED ? 'تأجيل' : x.state === CANCELLED ? 'إلغاء' : 'رفض'}: ${x.reason}`).slice(0, 5) };
+}
+function summaryLine(S) {
+  if (!S.all) return 'لا طلبات مستحقة في هذه المدة.';
+  const SAY = { postponed: 'أُجّل', cancelled: 'ألغى العميل', rejected: 'رفض المندوب', open: 'لم يُحسم' }, rest = Object.keys(SAY).filter(k => S.t[k]).map(k => `${SAY[k]} ${fmtN(S.t[k])}`);
+  return S.t.done === S.all ? `نُفّذت كل الطلبات، وعددها ${fmtN(S.all)}.` : `نُفّذ ${fmtN(S.t.done)} من ${fmtN(S.all)} (${pct(S.t.done, S.all)})${rest.length ? `، و${rest.join('، و')}` : ''}.`;
+}
+function printSummary(from, to) {
+  const B = state.botDays, today = kuwaitDay(B.now), S = summaryData(B, from, to), one = from === to, long = d => fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' }), short = d => fmtDay(d, { day: 'numeric', month: 'numeric' });
+  const R = 54, C = 2 * Math.PI * R; let at = 0;
+  const donut = `<svg viewBox="0 0 150 150" role="img" aria-label="${esc(summaryLine(S))}"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#EEF0EB" stroke-width="24"/>${SUM_KEYS.filter(([k]) => S.t[k]).map(([k, , c], i, a) => { const len = S.t[k] / S.all * C, gap = a.length > 1 ? 2 : 0, s = `<circle cx="75" cy="75" r="${R}" fill="none" stroke="${c}" stroke-width="24" stroke-dasharray="0 ${at} ${Math.max(len - gap, 1)} ${C}" transform="rotate(270 75 75)"/>`; at += len; return s; }).join('')}
+    <text x="75" y="77" text-anchor="middle" font-family="Cairo, Tahoma" font-size="27" font-weight="800" fill="#2F2F33">${pct(S.t.done, S.all)}</text><text x="75" y="94" text-anchor="middle" font-family="Cairo, Tahoma" font-size="10" font-weight="700" fill="#58595B">منفّذ</text></svg>`;
+  const legend = SUM_KEYS.filter(([k], i) => i < 3 || S.t[k]).map(([k, n, c]) => `<div><i style="background:${c}"></i><span>${n}</span><b>${fmtN(S.t[k])}</b><small>${pct(S.t[k], S.all)}</small></div>`).join('');
+  const stack = x => `<div class="lr-stack">${SUM_KEYS.filter(([k]) => x[k]).map(([k, , c]) => `<i style="flex:${x[k]} 0 0;background:${c}">${x[k] / sumAll(x) >= .08 ? fmtN(x[k]) : ''}</i>`).join('')}</div>`;
+  // المدة: كل يوم بحالاته، وما زاد على شهر فأسبوعاً بأسبوع. واليوم الواحد: الوارد في سبعة أيام تنتهي به
+  let trend = '', title = '';
+  const W = 720, H = 150, chart = cols => { const mx = Math.max(4, ...cols.map(c => c.parts.reduce((a, p) => a + p[0], 0))), step = W / cols.length, bw = Math.min(step * .62, 58), k = (H - 42) / mx, every = Math.ceil(cols.length / 12);
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}" font-family="Cairo, Tahoma"><line x1="0" x2="${W}" y1="${H - 24}" y2="${H - 24}" stroke="#C9CEC2"/>${cols.map((c, i) => { let y = H - 24, n = c.parts.reduce((a, p) => a + p[0], 0); const cx = W - (i + .5) * step;
+      return c.parts.filter(p => p[0]).map(([v, f]) => { const h = v * k; y -= h; return `<rect x="${cx - bw / 2}" y="${y}" width="${bw}" height="${Math.max(h - 1.5, 1)}" rx="2" fill="${f}"/>`; }).join('') + (step >= 22 ? `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="#2F2F33">${fmtN(n)}</text>` : '') + (i % every === 0 ? `<text x="${cx}" y="${H - 7}" text-anchor="middle" font-size="11" fill="#58595B">${esc(c.label)}</text>` : ''); }).join('')}</svg>`; };
+  if (one) {
+    const by = Object.fromEntries(B.days.map(x => [x.d, x.n])); title = `الطلبات الواردة في سبعة أيام${to === today ? '، واليوم لم يكتمل' : ''}`;
+    trend = chart(Array.from({ length: 7 }, (_, i) => addDays(to, i - 6)).map(d => ({ label: fmtDay(d, { weekday: 'long', day: 'numeric' }), parts: [[by[d] || 0, d === to ? '#7DC242' : '#B9BDB3']] })));
+  } else {
+    const by = Object.fromEntries(S.L.map(x => [x.d, x])), n = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1, weekly = n > 31, cols = [];
+    for (let i = 0; i < n; i++) { const d = addDays(from, i); if (!weekly || !cols.length || new Date(d).getUTCDay() === 6) cols.push({ label: short(d), v: {} }); const c = cols.at(-1); SUM_KEYS.forEach(([k]) => c.v[k] = (c.v[k] || 0) + (by[d]?.[k] || 0)); }
+    title = weekly ? 'أسبوعاً بأسبوع' : 'يوماً بيوم'; trend = chart(cols.map(c => ({ label: c.label, parts: SUM_KEYS.map(([k, , f]) => [c.v[k], f]) })));
+  }
+  const card = (n, v, c, s) => `<div style="background:${c}"><span>${n}</span><b>${fmtN(v)}</b><small>${s}</small></div>`;
+  const G = S.gov.slice(0, 6), gt = S.gov.reduce((a, x) => a + x[1], 0), wt = tally(inDays(B.why, S.L), () => 1)[0]?.[1] || 0;
+  return LebasReport.print({ title: 'ملخص تقرير', sub: `طلبات لباس شراء، ${one ? fmtDay(from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `من ${long(from)} إلى ${long(to)}`}`, by: printedBy(), internal: false,
+    meta: to === today ? [['البيانات حتى', `اليوم ${fmtClock(B.now)}`]] : [],
+    body: `<div class="lr-sum"><p class="lr-lead">${esc(summaryLine(S))}</p>
+      <div class="lr-cards">${card(one ? 'طلبات اليوم' : 'طلبات المدة', S.all, '#4A4A52', `الوارد الجديد ${fmtN(S.arrived)}`)}${SUM_KEYS.slice(0, 3).map(([k, n, c]) => card(n, S.t[k], c, `${pct(S.t[k], S.all)} من الطلبات`)).join('')}</div>
+      <div class="lr-duo"><section><h2>توزيع الطلبات</h2><div class="lr-donut">${donut}<div class="lr-leg">${legend}</div></div></section>
+      <section><h2>المناديب</h2>${S.agents.length ? S.agents.slice(0, 6).map(a => `<div class="lr-ag"><span>${esc(a.name)}</span><b>${fmtN(a.done)} من ${fmtN(sumAll(a))}</b>${stack(a)}</div>`).join('') : '<div class="lr-empty">لا طلبات مستحقة.</div>'}</section></div>
+      <h2>${title}</h2>${trend}
+      <div class="${S.why.length ? 'lr-duo' : ''}"><section><h2>الوارد حسب المحافظة</h2>${LebasReport.bars(G.map(([g, n]) => [g, n, `${fmtN(n)} (${pct(n, gt)})`]))}</section>
+      ${S.why.length ? `<section><h2>أبرز أسباب عدم التنفيذ</h2>${LebasReport.bars(S.why.map(([w, n]) => [w, n, `${fmtN(n)} (${pct(n, wt)})`]))}</section>` : ''}</div>
+      <p class="lr-foot">تشمل الطلبات كل ما حلّ موعده في ${one ? 'هذا اليوم' : 'هذه المدة'}، ومنها ما وصل بعد دوام اليوم السابق وما أُجّل إلى موعد آخر. ${one ? '' : 'والطلب المؤجل يُحسب في يوم تأجيله، ثم في موعده الجديد. '}لا بيانات عملاء في هذه الصفحة.</p></div>` });
+}
+function openSummaryModal() {
+  const B = state.botDays, f = state.cc; if (!B?.work) { alert('لم تصل الأرقام بعد. تحقق من الإنترنت ثم اضغط «تحديث».'); return; }
+  const today = kuwaitDay(B.now), min = B.start, clamp = d => d < min ? min : d > today ? today : d;
+  const P = { today: ['اليوم', today, today], yes: ['أمس', addDays(today, -1), addDays(today, -1)], week: ['آخر 7 أيام', addDays(today, -6), today], month: ['هذا الشهر', today.slice(0, 8) + '01', today], own: ['مدة أخرى', f.from || today, f.to || today] };
+  const pre = f.from && f.to && f.from <= today ? Object.keys(P).find(k => P[k][1] === f.from && P[k][2] === f.to) || 'own' : 'today';
+  const m = openModal('ملخص تقرير', `<form><p class="hint-inline" style="margin:0 0 12px;">صفحة واحدة بالأرقام والرسوم لمجموعة الإدارة، لكل المناديب والمحافظات.</p>
+    <div class="st-opts" role="radiogroup" aria-label="المدة">${Object.entries(P).map(([k, [n]]) => `<label><input type="radio" name="p" value="${k}" ${k === pre ? 'checked' : ''} ${P[k][2] < min ? 'disabled' : ''} />${n}</label>`).join('')}</div>
+    <div data-own hidden style="grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;"><div><label for="sm-a">من</label><input type="date" id="sm-a" min="${min}" max="${today}" value="${clamp(P.own[1])}" /></div><div><label for="sm-z">إلى</label><input type="date" id="sm-z" min="${min}" max="${today}" value="${clamp(P.own[2])}" /></div></div>
+    <p id="sm-line" aria-live="polite" style="font-weight:700; margin:0 0 6px;"></p><p class="hint-inline" style="margin:0;">بدأ تسجيل الحالات في ${fmtDay(min, { day: 'numeric', month: 'long', year: 'numeric' })}، فلا ملخص قبله.</p>
+    <p class="m-err" role="alert"></p><div class="modal-actions"><button class="btn" type="submit" style="flex:1;">🖨 طباعة أو PDF</button><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
+  const q = s => m.el.querySelector(s), form = q('form'), pick = () => { const k = form.elements.p.value; return k === 'own' ? [q('#sm-a').value, q('#sm-z').value] : [clamp(P[k][1]), P[k][2]]; };
+  const show = () => { const own = form.elements.p.value === 'own'; q('[data-own]').hidden = !own; q('[data-own]').style.display = own ? 'grid' : 'none'; const [a, z] = pick(), ok = a && z && a >= min && z <= today && a <= z; q('.m-err').textContent = ok ? '' : 'اختر مدة صحيحة'; q('[type=submit]').disabled = !ok; q('#sm-line').textContent = ok ? summaryLine(summaryData(B, a, z)) : ''; };
+  form.onchange = show; show();
+  form.onsubmit = e => { e.preventDefault(); const [a, z] = pick(); m.close(); printSummary(a, z); };
 }
 
 function printCustodyStatement(custodyId, employeeName) {
