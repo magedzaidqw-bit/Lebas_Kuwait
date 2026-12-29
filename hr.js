@@ -111,6 +111,7 @@ const attList = l => `<ul class="att">${l.map(a => `<li><div><a href="${a.href}"
 function toast(t, bad) { const e = $("#toast"); e.textContent = t; e.className = "on" + (bad ? " r" : ""); clearTimeout(toast.t); toast.t = setTimeout(() => e.className = "", bad ? 6000 : 3200); }
 function msg(e) {
   const m = e?.message || String(e);
+  if (/iban_key/.test(m)) return "هذا الآيبان مسجل لموظف آخر.";
   if (/employee_private_civil_id/.test(m)) return "هذا الرقم المدني مسجل لموظف آخر.";
   if (/civil_id_check/.test(m)) return "الرقم المدني يتكون من 12 رقماً.";
   if (/app_user_id_key/.test(m)) return "هذا الحساب مرتبط بموظف آخر.";
