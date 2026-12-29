@@ -790,8 +790,10 @@ function balancesFor(agentId) {
   return { kg, orders, owed, paid, remaining: owed - paid };
 }
 
+// من ترك العمل تبقى أرقامه في المجاميع، ولا يظهر اسمه إلا في «مناديب سابقون»
+const isFormer = id => id === 'former' || state.agents.find(a => a.id === id)?.status === 'inactive';
 function agentName(id) {
-  return state.agents.find(a => a.id === id)?.name || "—";
+  return isFormer(id) ? 'مندوب سابق' : state.agents.find(a => a.id === id)?.name || "—";
 }
 
 // ---------- render shell ----------
@@ -1929,8 +1931,8 @@ async function renderReports(el) {
   destroyReportCharts();
 
   // --- aggregate data for charts from what's already loaded in state ---
-  const kgByAgent = {};
-  state.collections.forEach(c => { kgByAgent[c.agent_id] = (kgByAgent[c.agent_id]||0) + Number(c.weight_kg); });
+  const kgByAgent = {}, agentKey = id => isFormer(id) ? 'former' : id;
+  state.collections.forEach(c => { const k = agentKey(c.agent_id); kgByAgent[k] = (kgByAgent[k]||0) + Number(c.weight_kg); });
   const agentLabels = Object.keys(kgByAgent).map(id => agentName(id));
   const agentValues = Object.values(kgByAgent);
 
@@ -1957,7 +1959,7 @@ async function renderReports(el) {
   state.odometer.forEach(o => {
     if (o.start_km != null && o.end_km != null) {
       const d = Number(o.end_km) - Number(o.start_km);
-      distanceByAgent[o.agent_id] = (distanceByAgent[o.agent_id] || 0) + d;
+      const k = agentKey(o.agent_id); distanceByAgent[k] = (distanceByAgent[k] || 0) + d;
     }
   });
   const distanceAgentIds = Object.keys(distanceByAgent);
