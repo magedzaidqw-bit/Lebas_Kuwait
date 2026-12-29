@@ -185,8 +185,8 @@
   .st-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; } .st-opts label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 12px; border: 1.5px solid var(--stitch); border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
   .st-opts label:has(input:checked) { border-color: var(--green); background: #EEF4EA; } .st-opts input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
   .m-err { color: var(--red-ink); font-size: 13px; font-weight: 700; min-height: 20px; margin: 8px 0 0; } .m-hist { margin: 14px 0 0; padding: 0; list-style: none; font-size: 12.5px; } .m-hist li { padding: 7px 0; border-top: 1px dashed var(--stitch); } .m-hist small { color: var(--ink-soft); }
-  .work-bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 10px; } .work-bar i { display: block; } .work-bar .done { background: #3F6B2C; } .work-bar .cancelled { background: #8D877B; } .work-bar .rejected { background: #B5473F; } .work-bar .open { background: #E3B04B; }
-  .work-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 14px; } .work-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 6px; } .work-leg .done { background: #3F6B2C; } .work-leg .cancelled { background: #8D877B; } .work-leg .rejected { background: #B5473F; } .work-leg .open { background: #E3B04B; } .work-leg .postponed { background: #5B84AB; }
+  .work-bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 10px; } .work-bar i { display: block; } .work-bar .done { background: #3F8F2A; } .work-bar .cancelled { background: #C8453B; } .work-bar .rejected { background: #7A4E8F; } .work-bar .open { background: #E3A72F; }
+  .work-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 14px; } .work-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 6px; } .work-leg .done { background: #3F8F2A; } .work-leg .cancelled { background: #C8453B; } .work-leg .rejected { background: #7A4E8F; } .work-leg .open { background: #E3A72F; } .work-leg .postponed, .work-bar .postponed { background: #3E7CB8; }
   .quick-links > *:focus-visible, .seg button:focus-visible, .btn:focus-visible, .tab-btn:focus-visible, .door-btn:focus-visible, summary:focus-visible { outline: 3px solid var(--green-bright); outline-offset: 2px; }
   .wrap:has(.cc-filters), .wrap:has(#lic) { max-width: 1240px; } /* جدول الطلبات تسعة أعمدة */ .cc-table small { overflow-wrap: anywhere; }
   @media (max-width: 1040px) {
@@ -1232,7 +1232,7 @@ async function loadBotDays(force) {
   if (!force && state.botDays && Date.now() - state.botDaysAt < 60000) return;
   const { data, error } = await botRequests(`view=days&from=${addDays(todayStr(), -119)}`);
   state.botDaysError = error || (data && Array.isArray(data.days) ? null : { message: 'ردّ غير متوقع من الخادم' });
-  if (!state.botDaysError) { state.botDays = data; state.botDaysAt = Date.now(); }
+  if (!state.botDaysError) { [...(data.work || []), ...(data.agent_work || [])].forEach(x => x.all = x.due + x.postponed); state.botDays = data; state.botDaysAt = Date.now(); }
 }
 
 // يحسب ما يعرضه المدير. اليوم الجاري غير مكتمل، فلا يدخل في أي مقارنة.
@@ -1431,9 +1431,9 @@ function openWorkSettings() {
   };
 }
 
-// عدّاد التنفيذ للمدير. كل يوم يضم الطلبات المستحقة فيه، ومنها ما أُجّل إليه
-const WORK_KEYS = [['done', 'منفّذ'], ['cancelled', CANCELLED], ['rejected', REJECTED], ['open', OPEN]];
-const workSum = L => L.reduce((a, x) => { ['due', 'done', 'cancelled', 'rejected', 'open', 'postponed', 'carried', 'bulk'].forEach(k => a[k] += x[k]); Object.entries(x.reasons).forEach(([k, n]) => { a.reasons[k] = (a.reasons[k] || 0) + n; }); return a; }, { due: 0, done: 0, cancelled: 0, rejected: 0, open: 0, postponed: 0, carried: 0, bulk: 0, reasons: {} });
+// عدّاد التنفيذ للمدير. all هو كل طلبات اليوم: ما نُفّذ وأُلغي ورُفض ولم يُحسم، وما أُجّل منه. والنسبة منه في كل الصفحات
+const WORK_KEYS = [['done', 'منفّذ'], ['postponed', 'مؤجل'], ['cancelled', CANCELLED], ['rejected', REJECTED], ['open', OPEN]];
+const workSum = L => L.reduce((a, x) => { ['all', 'due', 'done', 'cancelled', 'rejected', 'open', 'postponed', 'carried', 'bulk'].forEach(k => a[k] += x[k]); Object.entries(x.reasons).forEach(([k, n]) => { a.reasons[k] = (a.reasons[k] || 0) + n; }); return a; }, { all: 0, due: 0, done: 0, cancelled: 0, rejected: 0, open: 0, postponed: 0, carried: 0, bulk: 0, reasons: {} });
 function workRange() { const today = kuwaitDay(state.botDays.now), from = addDays(today, 1 - (state.botRange || 30)); return state.botDays.work.filter(x => x.d >= from && x.d <= today); }
 function renderWork() {
   const box = document.getElementById('work-stats'), B = state.botDays; if (!box || !B?.work) return;
@@ -1441,21 +1441,21 @@ function renderWork() {
   box.innerHTML = `<section class="card" aria-label="تنفيذ الطلبات"><div class="bot-head"><h2>✅ تنفيذ طلبات اليوم</h2><span class="hint-inline">${longDay(today)}</span>
       <button class="btn ghost" id="work-set" style="padding:7px 12px; font-size:12px;">يوم العمل</button><button class="btn" id="work-print" style="padding:8px 14px; font-size:12px;">🖨 طباعة التقرير</button></div>
     <div class="stat-row" style="margin-bottom:14px;">
-      <div class="stat"><div class="label">نسبة التنفيذ</div><div class="value">${pct(t.done, t.due)}</div><div class="sub">${fmtN(t.done)} من ${fmtN(t.due)} مستحقاً اليوم</div></div>
+      <div class="stat"><div class="label">نسبة التنفيذ</div><div class="value">${pct(t.done, t.all)}</div><div class="sub">${fmtN(t.done)} من ${fmtN(t.all)}، كل طلبات اليوم</div></div>
       <div class="stat"><div class="label">لم يُحسم</div><div class="value">${fmtN(t.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
       <div class="stat"><div class="label">مرفوض من المندوب</div><div class="value">${fmtN(t.rejected)}</div><div class="sub">وألغى العميل ${fmtN(t.cancelled)}</div></div>
       <div class="stat"><div class="label">مؤجل</div><div class="value">${fmtN(t.postponed)}</div><div class="sub">من اليوم إلى موعد آخر</div></div></div>
-    ${t.due ? `<div class="work-bar" aria-hidden="true">${WORK_KEYS.filter(([k]) => t[k]).map(([k]) => `<i class="${k}" style="flex:${t[k]}"></i>`).join('')}</div>` : ''}
+    ${t.all ? `<div class="work-bar" aria-hidden="true">${WORK_KEYS.filter(([k]) => t[k]).map(([k]) => `<i class="${k}" style="flex:${t[k]}"></i>`).join('')}</div>` : ''}
     <div class="work-leg">${WORK_KEYS.map(([k, n]) => `<span><i class="${k}"></i>${n} <b>${fmtN(t[k])}</b></span>`).join('')}</div>
     ${B.tracking ? '' : '<p class="bot-warn" style="margin:0 0 12px;">لم تسجّل الكول سنتر أي حالة بعد. يبدأ العد من أول يوم تُسجّل فيه.</p>'}
-    <details ${B.tracking ? 'open' : ''}><summary>يوماً بيوم، منذ ${fmtDay(B.start, { day: 'numeric', month: 'long' })}</summary><div style="max-height:340px; overflow:auto;"><table><thead><tr><th>اليوم</th><th>المستحق</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>أُجّل منه</th></tr></thead><tbody>${[...L].reverse().map(x => `<tr><td>${fmtDay(x.d)}</td><td>${x.due}</td><td>${x.done}</td><td><b>${pct(x.done, x.due)}</b></td><td>${x.cancelled}</td><td>${x.rejected}</td><td>${x.open}</td><td>${x.postponed}</td></tr>`).join('')}</tbody></table></div></details>
+    <details ${B.tracking ? 'open' : ''}><summary>يوماً بيوم، منذ ${fmtDay(B.start, { day: 'numeric', month: 'long' })}</summary><div style="max-height:340px; overflow:auto;"><table><thead><tr><th>اليوم</th><th>الطلبات</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>مؤجل</th></tr></thead><tbody>${[...L].reverse().map(x => `<tr><td>${fmtDay(x.d)}</td><td>${x.all}</td><td>${x.done}</td><td><b>${pct(x.done, x.all)}</b></td><td>${x.cancelled}</td><td>${x.rejected}</td><td>${x.open}</td><td>${x.postponed}</td></tr>`).join('')}</tbody></table></div></details>
     ${all.bulk ? `<p class="hint-inline" style="margin:12px 0 0;">${fmtN(all.bulk)} من ${fmtN(all.done)} منفّذاً سُجّلت بحسم اليوم دفعة واحدة، لا طلباً بطلب.</p>` : ''}</section>${whyHtml(B, L, all)}`;
   document.getElementById('work-set').onclick = openWorkSettings;
   document.getElementById('work-print').onclick = printWork;
 }
 const tally = (rows, key) => Object.entries(rows.reduce((o, x) => { const k = key(x); o[k] = (o[k] || 0) + x.n; return o; }, {})).sort((a, b) => b[1] - a[1]);
 const inDays = (rows, L) => { const s = new Set(L.map(x => x.d)); return (rows || []).filter(x => s.has(x.d)); };
-const agentSum = (B, L) => Object.values(inDays(B.agent_work, L).reduce((o, x) => { const a = o[x.name] ||= { name: x.name, due: 0, done: 0, cancelled: 0, rejected: 0, open: 0, postponed: 0 }; Object.keys(a).forEach(k => k !== 'name' && (a[k] += x[k])); return o; }, {})).sort((a, b) => b.due - a.due);
+const agentSum = (B, L) => Object.values(inDays(B.agent_work, L).reduce((o, x) => { const a = o[x.name] ||= { name: x.name, all: 0, due: 0, done: 0, cancelled: 0, rejected: 0, open: 0, postponed: 0 }; Object.keys(a).forEach(k => k !== 'name' && (a[k] += x[k])); return o; }, {})).sort((a, b) => b.all - a.all);
 // ما راسل البوت في المدة ولم يكمل. البوت يحفظ آخر خطوة لكل رقم، فالعدد حسب آخر رسالة
 const leadRows = B => { const from = addDays(kuwaitDay(B.now), 1 - (state.botRange || 30)); return (B.leads || []).filter(x => x.d >= from); };
 const barRows = (list, total) => list.map(([k, n]) => `<div class="gov-row why"><span>${esc(k)}</span><div><i style="width:${n / list[0][1] * 100}%"></i></div><b>${fmtN(n)}</b><small>${pct(n, total)}</small></div>`).join('');
@@ -1465,9 +1465,9 @@ function whyHtml(B, L, all) {
   const why = inDays(B.why, L), ag = agentSum(B, L), ld = leadRows(B), mid = ld.filter(x => x.kind === 'mid'), sum = r => r.reduce((a, x) => a + x.n, 0), res = tally(ld.filter(x => x.result), x => x.result), range = state.botRange || 30;
   return `<section class="card" id="why" aria-label="لماذا لم تُنفَّذ الطلبات"><div class="bot-head"><h2>🔍 لماذا لم تُنفَّذ الطلبات</h2><span class="hint-inline">آخر ${range} يوماً، منذ بدء التسجيل</span></div>
     ${!B.tracking ? '<p class="bot-warn">تظهر الأسباب هنا بعد أن تسجّل الكول سنتر حالات الطلبات.</p>' : `
-    ${all.open ? `<p class="bot-warn">${fmtN(all.open)} من ${fmtN(all.due)} طلباً لم تُسجَّل نتيجته، فلا يُعرف سببه بعد.</p>` : ''}
+    ${all.open ? `<p class="bot-warn">${fmtN(all.open)} من ${fmtN(all.all)} طلباً لم تُسجَّل نتيجته، فلا يُعرف سببه بعد.</p>` : ''}
     ${why.length ? WHY_ORDER.map(([s]) => { const r = tally(why.filter(x => x.state === s), x => x.reason), n = r.reduce((a, x) => a + x[1], 0); return n ? `<h3 style="margin-top:14px;">${s} <span class="hint-inline">${fmtN(n)}</span></h3>${barRows(r, n)}` : ''; }).join('') : '<div class="empty">لا طلبات مؤجلة أو ملغاة أو مرفوضة في هذه المدة.</div>'}
-    ${ag.length ? `<h3 style="margin-top:18px;">نتيجة كل مندوب</h3><div style="overflow:auto;"><table><thead><tr><th>المندوب</th><th>المستحق</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>أُجّل منه</th></tr></thead><tbody>${ag.map(a => `<tr><td>${esc(a.name)}</td><td>${a.due}</td><td>${a.done}</td><td><b>${pct(a.done, a.due)}</b></td><td>${a.cancelled}</td><td>${a.rejected}</td><td>${a.open}</td><td>${a.postponed}</td></tr>`).join('')}</tbody></table></div>` : ''}`}
+    ${ag.length ? `<h3 style="margin-top:18px;">نتيجة كل مندوب</h3><div style="overflow:auto;"><table><thead><tr><th>المندوب</th><th>الطلبات</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>مؤجل</th></tr></thead><tbody>${ag.map(a => `<tr><td>${esc(a.name)}</td><td>${a.all}</td><td>${a.done}</td><td><b>${pct(a.done, a.all)}</b></td><td>${a.cancelled}</td><td>${a.rejected}</td><td>${a.open}</td><td>${a.postponed}</td></tr>`).join('')}</tbody></table></div>` : ''}`}
     <h3 style="margin-top:22px;">راسلوا البوت ولم يكملوا الطلب</h3>
     <p class="hint-inline" style="margin:0 0 10px;">آخر ${range} يوماً، بحسب آخر رسالة من كل رقم. من عاد وطلب لا يُحسب.</p>
     ${mid.length ? `<p style="margin:0 0 6px;"><b>${fmtN(sum(mid))}</b> توقفوا في منتصف الطلب:</p>${barRows(tally(mid, x => STAGE[x.stage] || x.stage), sum(mid))}` : '<div class="empty">لا أحد توقف في منتصف الطلب.</div>'}
@@ -1476,15 +1476,15 @@ function whyHtml(B, L, all) {
 }
 function printWork() {
   const B = state.botDays, L = workRange(), a = workSum(L), why = inDays(B.why, L), ag = agentSum(B, L), mid = leadRows(B).filter(x => x.kind === 'mid'), bars = r => { const n = r.reduce((s, x) => s + x[1], 0); return LebasReport.bars(r.map(([k, v]) => [k, v, `${v} (${pct(v, n)})`])); }, long = d => fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' });
-  const row = (n, x) => [n, x.due, x.done, pct(x.done, x.due), x.cancelled, x.rejected, x.open, x.postponed];
+  const row = (n, x) => [n, x.all, x.done, pct(x.done, x.all), x.cancelled, x.rejected, x.open, x.postponed];
   return LebasReport.print({ title: 'تقرير تنفيذ الطلبات', sub: 'ما نُفّذ من طلبات لباس شراء وما لم يُنفَّذ', by: printedBy(), internal: false,
     meta: [['الفترة', L.length ? `${long(L[0].d)} إلى ${long(L.at(-1).d)}` : 'لا بيانات'], ['نهاية الدوام', B.settings?.day_end ? fmtClock(`2026-01-01T${B.settings.day_end}:00+03:00`) : 'غير محددة']],
-    kpis: [['نسبة التنفيذ', pct(a.done, a.due), `${fmtN(a.done)} من ${fmtN(a.due)}`], ['ملغي من العميل', fmtN(a.cancelled)], ['مرفوض من المندوب', fmtN(a.rejected)], ['لم يُحسم', fmtN(a.open)]],
-    body: `<h2>يوماً بيوم</h2>${LebasReport.table(['اليوم', 'المستحق', 'منفّذ', 'النسبة', 'ملغي', 'مرفوض', 'لم يُحسم', 'أُجّل منه'], [...L].reverse().map(x => row(esc(fmtDay(x.d)), x)), row('الإجمالي', a))}
+    kpis: [['نسبة التنفيذ', pct(a.done, a.all), `${fmtN(a.done)} من ${fmtN(a.all)}`], ['مؤجل', fmtN(a.postponed)], ['ملغي من العميل', fmtN(a.cancelled)], ['مرفوض من المندوب', fmtN(a.rejected)], ['لم يُحسم', fmtN(a.open)]],
+    body: `<h2>يوماً بيوم</h2>${LebasReport.table(['اليوم', 'الطلبات', 'منفّذ', 'النسبة', 'ملغي', 'مرفوض', 'لم يُحسم', 'مؤجل'], [...L].reverse().map(x => row(esc(fmtDay(x.d)), x)), row('الإجمالي', a))}
       ${WHY_ORDER.map(([s]) => { const r = tally(why.filter(x => x.state === s), x => x.reason); return r.length ? `<h2>أسباب: ${s}</h2>${bars(r)}` : ''; }).join('')}
-      ${ag.length ? `<h2>نتيجة كل مندوب</h2>${LebasReport.table(['المندوب', 'المستحق', 'منفّذ', 'النسبة', 'ملغي', 'مرفوض', 'لم يُحسم', 'أُجّل منه'], ag.map(x => row(esc(x.name), x)))}` : ''}
+      ${ag.length ? `<h2>نتيجة كل مندوب</h2>${LebasReport.table(['المندوب', 'الطلبات', 'منفّذ', 'النسبة', 'ملغي', 'مرفوض', 'لم يُحسم', 'مؤجل'], ag.map(x => row(esc(x.name), x)))}` : ''}
       ${mid.length ? `<h2>توقفوا في منتصف الطلب، آخر ${state.botRange || 30} يوماً</h2>${bars(tally(mid, x => STAGE[x.stage] || x.stage))}` : ''}
-      <div class="lr-internal">المستحق في كل يوم: ما وصل فيه قبل نهاية الدوام، وما وصل بعد دوام اليوم السابق، وما أُجّل إليه. ${a.bulk ? `${fmtN(a.bulk)} طلباً سُجّل منفّذاً بحسم اليوم دفعة واحدة، لا طلباً بطلب.` : ''}</div>` });
+      <div class="lr-internal">طلبات كل يوم: ما وصل فيه قبل نهاية الدوام، وما وصل بعد دوام اليوم السابق، وما أُجّل إليه. والمؤجل يُحسب في يوم تأجيله، ثم في موعده الجديد. ${a.bulk ? `${fmtN(a.bulk)} طلباً سُجّل منفّذاً بحسم اليوم دفعة واحدة، لا طلباً بطلب.` : ''}</div>` });
 }
 
 // ---------- دوام المناديب ----------
@@ -1554,7 +1554,7 @@ async function renderAgentsDay(focus) {
   const W = await agentWork(day); if (seq !== adSeq || !box.isConnected) return;
   const start = state.botDays?.start, over = day < R.today || (state.botDays?.settings?.day_end && new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kuwait' }) >= state.botDays.settings.day_end);
   A.forEach(a => {
-    if (!a.bot) return; const el = box.querySelector(`[data-id="${a.id}"] [data-work]`), w = W?.[bots.find(b => b.id === a.bot)?.name] || { due: 0, done: 0 };
+    if (!a.bot) return; const el = box.querySelector(`[data-id="${a.id}"] [data-work]`), nm = bots.find(b => b.id === a.bot)?.name, w = { due: 0, done: 0, ...W?.[nm] }; w.due += (state.botDays?.agent_work || []).find(x => x.d === day && x.name === nm)?.postponed || 0; // وما أُجّل من هذا اليوم
     a.due = W ? w.due : null;
     a.work = W && start && day >= start && state.botDays.tracking ? w : null;
     el.textContent = !W ? 'تعذّر عدّ طلباته الآن' : a.work ? `طلباته ${fmtN(w.due)}، نُفّذ منها ${fmtN(w.done)}` : `طلباته ${fmtN(w.due)}، ولم تُسجَّل حالاتها`;
@@ -1695,7 +1695,7 @@ async function loadCcTiles(force) {
   const B = state.botDays, today = kuwaitDay(B.now), w = workSum(B.work.filter(x => x.d === today));
   box.innerHTML = `<div class="stat-row">
     <div class="stat"><div class="label">وارد اليوم</div><div class="value">${fmtN(botSummary(B.days, today).today)}</div><div class="sub">حتى الآن</div></div>
-    <div class="stat"><div class="label">مستحق اليوم</div><div class="value">${fmtN(w.due)}</div><div class="sub">نُفّذ منها ${fmtN(w.done)}</div></div>
+    <div class="stat"><div class="label">طلبات اليوم</div><div class="value">${fmtN(w.all)}</div><div class="sub">نُفّذ ${fmtN(w.done)}، وأُجّل ${fmtN(w.postponed)}</div></div>
     <div class="stat"><div class="label">لم يُحسم اليوم</div><div class="value">${fmtN(w.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
     <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div></div>`;
   const ag = document.getElementById('cc-agent');
@@ -1918,7 +1918,7 @@ function summaryData(B, from, to) {
     agents: agentSum(B, L).filter(sumAll).sort((a, b) => sumAll(b) - sumAll(a)), why: tally(inDays(B.why, L), x => `${x.state === POSTPONED ? 'تأجيل' : x.state === CANCELLED ? 'إلغاء' : 'رفض'}: ${x.reason}`).slice(0, 5) };
 }
 function summaryLine(S) {
-  if (!S.all) return 'لا طلبات مستحقة في هذه المدة.';
+  if (!S.all) return 'لا طلبات في هذه المدة.';
   const SAY = { postponed: 'أُجّل', cancelled: 'ألغى العميل', rejected: 'رفض المندوب', open: 'لم يُحسم' }, rest = Object.keys(SAY).filter(k => S.t[k]).map(k => `${SAY[k]} ${fmtN(S.t[k])}`);
   return S.t.done === S.all ? `نُفّذت كل الطلبات، وعددها ${fmtN(S.all)}.` : `نُفّذ ${fmtN(S.t.done)} من ${fmtN(S.all)} (${pct(S.t.done, S.all)})${rest.length ? `، و${rest.join('، و')}` : ''}.`;
 }
@@ -2055,8 +2055,8 @@ function rpFacts(R) {
   const peak = [...R.hours].sort((a, b) => b.n - a.n)[0], wd = [6, 0, 1, 2, 3, 4, 5].map(w => { const x = R.weekdays.find(y => y.w === w); return { name: WEEK[w], avg: x?.days ? x.n / x.days : null }; }).filter(x => x.avg !== null);
   return { gov: g('gov'), agent: g('agent'), time: g('time'), source: g('source'), avg, change, peak, wd, all: R.work.find(x => x.dim === 'all'), agents: R.work.filter(x => x.dim === 'agent'), govs: R.work.filter(x => x.dim === 'gov') };
 }
-const RP_WORK = ['', 'المستحق', 'نُفّذ', 'أُلغي', 'رُفض', 'لم يُحسم', 'نسبة التنفيذ'];
-const rpWorkRows = L => L.map(x => [esc(x.name), fmtN(x.due), fmtN(x.done), fmtN(x.cancelled), fmtN(x.rejected), fmtN(x.open), pct(x.done, x.due)]);
+const RP_WORK = ['', 'الطلبات', 'نُفّذ', 'أُجّل', 'أُلغي', 'رُفض', 'لم يُحسم', 'نسبة التنفيذ'];
+const rpWorkRows = L => L.map(x => [esc(x.name), fmtN(x.due + (x.postponed || 0)), fmtN(x.done), fmtN(x.postponed || 0), fmtN(x.cancelled), fmtN(x.rejected), fmtN(x.open), pct(x.done, x.due + (x.postponed || 0))]);
 const plainTable = (h, rows) => `<div style="overflow-x:auto;"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 let rpSeq = 0;
 async function renderReports(el) {
@@ -2103,7 +2103,7 @@ async function renderReports(el) {
     </div>
     ${X.source.length > 1 ? `<section class="card"><h2>كيف وصل الطلب</h2>${rpBars(X.source, R.total)}</section>` : ''}
     <section class="card" id="rp-work"><h2>التنفيذ</h2>${!R.tracking || !X.all ? `<div class="empty">${R.tracking ? `بدأ تسجيل الحالات في ${long(R.start)}، ولا طلبات مستحقة بعده في هذه المدة.` : 'لم تُسجَّل حالة أي طلب بعد. تظهر نسب التنفيذ هنا حين يبدأ الكول سنتر تسجيل الحالات.'}</div>` : `
-      <p class="hint">بيوم العمل المستحق، منذ بدأ تسجيل الحالات في ${long(R.start)}.</p>
+      <p class="hint">بيوم العمل، منذ بدأ تسجيل الحالات في ${long(R.start)}.</p>
       ${plainTable(['المندوب', ...RP_WORK.slice(1)], [...rpWorkRows(X.agents), ...(X.agents.length > 1 ? [rpWorkRows([{ ...X.all, name: 'الكل' }])[0].map(c => `<b>${c}</b>`)] : [])])}
       <div style="height:16px;"></div>${plainTable(['المحافظة', ...RP_WORK.slice(1)], rpWorkRows(X.govs))}
       ${R.reasons.length ? `<h2 style="margin-top:22px;">لماذا لم تُنفّذ</h2>${plainTable(['الحالة', 'السبب', 'العدد'], R.reasons.map(x => [esc(x.state), esc(x.reason), fmtN(x.n)]))}` : ''}`}</section>`;
