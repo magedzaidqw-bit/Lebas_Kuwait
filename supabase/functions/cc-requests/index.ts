@@ -71,6 +71,7 @@ Deno.serve(async (req: Request) => {
 
     const view = req.method === "GET" ? params.get("view") : null;
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
+    if (view === "report") return await rpc("cc_report", { p_from: day(params.get("from")), p_to: day(params.get("to")) }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
     if (view === "leads") {
       return await rpc("cc_leads", {
@@ -98,6 +99,13 @@ Deno.serve(async (req: Request) => {
           p_ids: ids, p_day: day(b.day), p_agent: num(b.agent), p_max_id: num(b.max_id), p_status: String(b.status ?? ""),
           p_reason: b.reason ? String(b.reason).slice(0, 120) : null, p_to: day(b.to), p_by_id: me.id, p_by: me.full_name || role, p_role: role,
           p_note: b.note ? String(b.note).slice(0, 300) : null,
+        }, db);
+      }
+      if (b?.action === "add") {
+        return await rpc("cc_add_request", {
+          p_phone: latin(String(b.phone ?? "")).slice(0, 30), p_gov: num(b.gov), p_address: String(b.address ?? "").slice(0, 600), p_time: String(b.time ?? ""),
+          p_source: String(b.source ?? "").slice(0, 60), p_note: b.note ? String(b.note).slice(0, 300) : null, p_force: b.force === true,
+          p_by_id: me.id, p_by: me.full_name || role, p_role: role,
         }, db);
       }
       if (b?.action === "lead") {
