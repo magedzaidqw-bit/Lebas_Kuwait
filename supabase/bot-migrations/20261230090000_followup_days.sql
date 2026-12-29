@@ -2,11 +2,12 @@
 -- دوال وعرض للقراءة فقط: لا يتغير جدول ولا صف قائم، ولا يتأثر البوت.
 begin;
 set local lock_timeout = '5s';
--- التأجيلات القائمة: يسقط التأجيل إذا عاد الطلب بعده إلى اليوم الذي أُجّل منه أو ما قبله
+-- التأجيلات القائمة. يسقط التأجيل إذا عاد الطلب بعده إلى اليوم الذي أُجّل منه أو ما قبله، أو أُجّل من جديد من ذلك اليوم أو ما قبله.
+-- والتراجع بالدوال السابقة كان يعيد الطلب إلى يومه الأصلي ويكتب في السجل يومه المؤجل نفسه، فيُسقط كل ما قبله
 create view public.cc_moves with (security_invoker = true) as
 select l.id, l.request_id, l.from_day, l.to_day, l.reason from public.cc_followup_log l
-where l.to_status = 'مؤجل' and l.to_day > l.from_day and not exists (select 1 from public.cc_followup_log x where x.request_id = l.request_id and x.id > l.id and x.to_day <= l.from_day
-  and (x.to_status = 'مؤجل' or x.from_status = 'مؤجل' and x.to_status = 'جديد'));
+where l.to_status = 'مؤجل' and l.to_day > l.from_day and not exists (select 1 from public.cc_followup_log x where x.request_id = l.request_id and x.id > l.id
+  and (x.to_status = 'مؤجل' and least(x.to_day, x.from_day) <= l.from_day or x.from_status = 'مؤجل' and x.to_status = 'جديد' and (x.to_day <= l.from_day or x.to_day >= x.from_day)));
 revoke all on public.cc_moves from public, anon, authenticated, service_role; grant select on public.cc_moves to service_role;
 create or replace function public.cc_base_day(t timestamptz) returns date language plpgsql stable set search_path = '' as $$
 declare k timestamp := t at time zone 'Asia/Kuwait'; d date := k::date; s public.cc_settings;
@@ -45,11 +46,12 @@ begin
       when p_status = 'جديد' then coalesce((select l.from_day from public.cc_followup_log l where l.request_id = c.id and l.from_status in ('جديد','مؤجل') and l.to_status not in ('جديد','مؤجل') order by l.id desc limit 1), c.due_day)
       -- النتيجة تُسجَّل في يوم الطلب، ولو سُجّلت بعده. وما نُفّذ قبل موعده يُحسب على اليوم
       else least(c.due_day, v_today) end as nd,
-    case when p_status = 'مؤجل' and p_to <= c.due_day then c.origin else c.due_day end as fd
+    -- لا يُؤجَّل إلى يوم الطلب الأصلي أو ما قبله. وما نُفّذ قبل يومه الأصلي ثم أُجّل، فتأجيله من يومه الأصلي
+    case when p_status <> 'مؤجل' then c.due_day when p_to <= c.base then null when p_to <= c.due_day then coalesce(c.origin, c.base) else greatest(c.due_day, c.base) end as fd
   from (select w.id, w.reference, w.status, w.due_day, public.cc_base_day(w.created_at) as base,
       (select max(m.from_day) from public.cc_moves m where m.request_id = w.id and (p_status <> 'مؤجل' or m.from_day < p_to)) as origin
     from public.cc_work w where w.id = any(p_ids) and (w.status <> p_status or (p_status = 'مؤجل' and w.due_day <> p_to) or w.reason is distinct from p_reason or w.note is distinct from p_note)) c;
-  select 'الطلب ' || coalesce(reference, id::text) || ' محسوب على ' || to_char(due_day, 'DD-MM-YYYY') || ' من نفسه. اختر يوماً بعده' into v_err from _cc where fd is null order by id limit 1;
+  select 'الطلب ' || coalesce(reference, id::text) || ' محسوب على ' || to_char(base, 'DD-MM-YYYY') || ' من نفسه. اختر يوماً بعده' into v_err from _cc where fd is null order by id limit 1;
   if v_err is not null then raise exception '%', v_err; end if;
   insert into public.cc_followup as f (request_id, status, reason, note, postponed_to, mode, changed_by, changed_at)
   select id, p_status, p_reason, p_note, nullif(nd, base), v_mode, p_by, now() from _cc
