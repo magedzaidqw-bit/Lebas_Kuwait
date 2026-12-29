@@ -93,7 +93,7 @@ function attention() {
     });
     D.asg.filter(a => !a.returned_on && !a.confirmed_at && D.E[a.employee_id].app_user_id).forEach(a => push(3, "", "بلا تأكيد استلام", `${D.A[a.asset_id].name}، ${D.E[a.employee_id].full_name_ar}`, `سُلّمت في ${td(a.handed_on)}`, `#/employees/${a.employee_id}/assets`));
   } else if (me.employee_id) {
-    myNews(push);
+    if (me.accountant) deskAttention(push); myNews(push);
     D.docs.filter(d => d.employee_id === me.employee_id && d.status === "current" && d.expiry_date).forEach(d => { const v = level(d.expiry_date); if (v.c !== "ok") push(v.n, v.c, v.t, D.T[d.type_id].name, "ارفع النسخة المجددة حين تستلمها", "#/me"); });
     held(me.employee_id).filter(a => !a.confirmed_at).forEach(a => push(-1, "y", "تنتظر تأكيدك", D.A[a.asset_id].name, "أكد أنك استلمتها بالحالة المكتوبة", "#/me"));
     D.docs.filter(d => d.employee_id === me.employee_id && d.status === "rejected" && !D.docs.some(x => x.employee_id === d.employee_id && x.type_id === d.type_id && x.created_at > d.created_at)).forEach(d => push(0, "r", "رُفضت", D.T[d.type_id].name, d.review_note, "#/me"));
@@ -287,7 +287,7 @@ function vTeam() {
 function vMe() {
   const e = D.E[me.employee_id]; if (!e) return head("خدماتي") + `<div class="panel">${empty("لا ملف وظيفي مرتبط بحسابك", "اطلب من مسؤول الموارد البشرية ربط حسابك بملفك.")}</div>`;
   const N = []; if (me.admin) myNews((rank, c, label, text, sub, href) => N.push({ c, label, text, sub, href })); const L = me.admin ? N : attention();
-  return head("خدماتي", "") + `<section class="panel idc">${av(e, "xl")}<div><h2 style="font-size:21px;margin:0">${esc(e.full_name_ar)}</h2><p>${esc([title(e), dep(e)].filter(Boolean).join("، "))}، الرقم الوظيفي <span class="num">${no(e)}</span></p>${tag(STATUS[st(e)])}</div></section>${L.length ? `<section class="panel"><h2>يحتاج إلى إجراء منك</h2>${attList(L.map(x => ({ ...x, href: "#/me" }))).replace(/<a class="btn g s"[^>]*>فتح<\/a>/g, "")}${hasUnseen() ? `<button class="btn g" data-act="seen">اطلعت على الردود</button>` : ""}</section>` : ""}${meTime(e)}${meRequests(e)}${meCirculars()}<section class="panel">${tDocs(e, true)}</section><section class="panel">${tAssets(e, true)}</section>${mePay(e)}<section class="panel"><h2>بياناتي</h2>${tInfo(e)}<p class="hint">لتعديل الهاتف أو العنوان أو جهة الطوارئ اختر «تعديل بيانات» من طلباتي.</p></section>${meComplaints()}`;
+  return head("خدماتي", "") + `<section class="panel idc">${av(e, "xl")}<div><h2 style="font-size:21px;margin:0">${esc(e.full_name_ar)}</h2><p>${esc([title(e), dep(e)].filter(Boolean).join("، "))}، الرقم الوظيفي <span class="num">${no(e)}</span></p>${tag(STATUS[st(e)])}</div></section>${L.length ? `<section class="panel"><h2>يحتاج إلى إجراء منك</h2>${attList(L.map(x => ({ ...x, href: /payroll|advances/.test(x.href) ? x.href : "#/me" }))).replace(/<a class="btn g s" href="#\/me"[^>]*>فتح<\/a>/g, "")}${hasUnseen() ? `<button class="btn g" data-act="seen">اطلعت على الردود</button>` : ""}</section>` : ""}${meTime(e)}${meRequests(e)}${meCirculars()}<section class="panel">${tDocs(e, true)}</section><section class="panel">${tAssets(e, true)}</section>${mePay(e)}<section class="panel"><h2>بياناتي</h2>${tInfo(e)}<p class="hint">لتعديل الهاتف أو العنوان أو جهة الطوارئ اختر «تعديل بيانات» من طلباتي.</p></section>${meComplaints()}`;
 }
 
 // ---------- النوافذ والنماذج ----------

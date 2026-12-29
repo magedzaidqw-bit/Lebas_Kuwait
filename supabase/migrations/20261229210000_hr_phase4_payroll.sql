@@ -311,7 +311,7 @@ end $$;
 create function public.hr_set_leave_pay(p_type uuid, p_rule text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.hr_is_manager() then raise exception 'أجر الإجازة يحدده المدير' using errcode = '42501'; end if; if p_rule is not null and p_rule not in ('full','none') then raise exception 'اختر بأجر كامل أو بلا أجر'; end if;
-  if exists (select 1 from public.hr_leave_types where id = p_type and source like 'المادة%') then raise exception 'أجر هذه الإجازة محدد في القانون'; end if; update public.hr_leave_types set pay_rule = p_rule where id = p_type;
+  if exists (select 1 from public.hr_leave_types where id = p_type and source like 'المادة%' and pay_rule is not null) then raise exception 'أجر هذه الإجازة محدد في القانون'; end if; update public.hr_leave_types set pay_rule = p_rule where id = p_type;
 end $$;
 
 create or replace function public.hr_audit() returns trigger language plpgsql security definer set search_path = '' as $$
