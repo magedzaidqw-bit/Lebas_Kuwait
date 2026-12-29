@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="لباس الكويت" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#17171B" />
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 <script src="report.js"></script>
 <script src="licenses.js"></script>
@@ -293,7 +293,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_0QK8Ki285VMpOqofRF9kCw_Y0sPHUnO";
 const PRICE_PER_KG = 0.170;
 const GOVERNORATES = ["العاصمة", "حولي", "الفروانية", "مبارك الكبير", "الأحمدي", "الجهراء"];
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { experimental: { passkey: true } } });
 
 const SUPABASE_URL_LEBAS_BOT = "https://tqoolqusffyciebfmmfk.supabase.co";
 
@@ -402,9 +402,8 @@ function roleLabel(role) {
 }
 
 // ---------- Biometric (fingerprint / Face ID) device unlock via WebAuthn ----------
-// This does not replace the Supabase password login — it adds a device-level lock in front
-// of an already-signed-in session, so a person can open the app on their own phone with a
-// fingerprint/face scan instead of retyping their civil ID + password every time.
+// البصمة مفتاح مرور (passkey) يتحقق منه الخادم، فتعمل بعد «خروج» أيضاً. لا تصل البصمة نفسها إلى لباس.
+// القيمة المحفوظة على الجهاز: 'pk:<رقم المفتاح>'. وما فُعّل قبل ذلك قفل محلي فقط ويبقى يعمل حتى يُحدَّث.
 function bioKey(profileId) { return `lebas_bio_cred_${profileId}`; }
 
 function bioSupported() {
@@ -431,35 +430,45 @@ function isBiometricEnabledFor(profileId) {
   return !!localStorage.getItem(bioKey(profileId));
 }
 
+const isPasskey = profileId => (localStorage.getItem(bioKey(profileId)) || '').startsWith('pk:');
+const deviceHasPasskey = () => bioSupported() && Object.keys(localStorage).some(k => k.startsWith('lebas_bio_cred_') && localStorage.getItem(k).startsWith('pk:'));
+const bioErrText = e => {
+  const c = `${e?.code || ''} ${e?.name || ''} ${e?.cause?.name || ''} ${e?.message || ''}`;
+  if (/passkey_disabled/.test(c)) return 'الدخول بالبصمة غير مفعّل في النظام بعد. ادخل بكلمة المرور.';
+  if (/credential_not_found/.test(c)) return 'هذه البصمة لم تعد مسجّلة. ادخل بكلمة المرور ثم فعّلها من ⚙️.';
+  if (/NotAllowed|ABORTED|abort|cancel/i.test(c)) return 'لم تكتمل البصمة. حاول مرة أخرى أو ادخل بكلمة المرور.';
+  return 'تعذّر التحقق بالبصمة. حاول مرة أخرى أو ادخل بكلمة المرور.';
+};
+
+// يعيد نص الخطأ، أو لا شيء إن فُعّلت
 async function enableBiometric() {
-  if (!bioSupported()) { alert("جهازك أو المتصفح لا يدعم الدخول بالبصمة."); return; }
-  try {
-    const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    if (!available) { alert("لا يوجد ماسح بصمة أو وجه متاح على هذا الجهاز."); return; }
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const userId = new TextEncoder().encode(String(state.profile.id));
-    const cred = await navigator.credentials.create({
-      publicKey: {
-        challenge,
-        rp: { name: "لباس الكويت" },
-        user: { id: userId, name: state.profile.email || state.profile.full_name || 'user', displayName: state.profile.full_name || 'مستخدم' },
-        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
-        timeout: 60000,
-      }
-    });
-    localStorage.setItem(bioKey(state.profile.id), bufToB64url(cred.rawId));
-    return true;
-  } catch (err) {
-    console.error(err);
-    alert("تعذّر تفعيل الدخول بالبصمة: " + (err && err.message ? err.message : err));
-    return false;
+  if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false)) return 'لا توجد بصمة أو وجه مفعّل على هذا الجهاز. فعّله من إعدادات الجهاز أولاً.';
+  const { data, error } = await sb.auth.registerPasskey();
+  let id = data?.id;
+  if (error) {
+    // المفتاح موجود على هذا الجهاز من قبل، أو وصله من جهاز آخر لصاحبه
+    if (!/credential_exists|InvalidState|PREVIOUSLY_REGISTERED/.test(`${error.code} ${error.name} ${error.cause?.name}`)) { console.error(error); return bioErrText(error).replace(' أو ادخل بكلمة المرور', ''); }
+    const { data: L } = await sb.auth.passkey.list(); id = L?.length === 1 ? L[0].id : '';
   }
+  localStorage.setItem(bioKey(state.profile.id), 'pk:' + (id || ''));
 }
 
-function disableBiometric() {
-  if (state.profile) localStorage.removeItem(bioKey(state.profile.id));
+async function disableBiometric() {
+  const k = bioKey(state.profile.id), id = isPasskey(state.profile.id) && localStorage.getItem(k).slice(3);
+  if (id) {
+    const { error } = await sb.auth.passkey.delete({ passkeyId: id });
+    if (error && error.status !== 404) { console.error(error); return 'تعذّر الإلغاء. تحقق من الإنترنت وحاول مرة أخرى.'; }
+  }
+  localStorage.removeItem(k);
 }
+
+// دخول كامل بالبصمة. يعيد نص الخطأ، أو لا شيء إن دخل
+async function passkeyLogin() {
+  const { data, error } = await sb.auth.signInWithPasskey();
+  if (error || !data?.session) { console.error(error); return bioErrText(error); }
+  await loadProfileAndProceed(data.session.user.email, true);
+}
+const wireBioLogin = (btn, errEl) => { if (btn) btn.onclick = async () => { const t = btn.textContent; btn.disabled = true; errEl.textContent = ''; const e = await passkeyLogin(); if (e) { errEl.textContent = e; btn.disabled = false; btn.textContent = t; } }; };
 
 async function verifyBiometric(profileId) {
   const credIdB64 = localStorage.getItem(bioKey(profileId));
@@ -497,7 +506,8 @@ async function checkAuth() {
   }
 }
 
-async function loadProfileAndProceed(email) {
+// fresh: دخل الآن بكلمة المرور أو البصمة، فلا يُطلب منه فتح القفل مرة ثانية
+async function loadProfileAndProceed(email, fresh = false) {
   try {
     const { data, error } = await sb.from('app_users').select('*').eq('email', email).single();
     if (error || !data) {
@@ -527,7 +537,7 @@ async function loadProfileAndProceed(email) {
     if (data.must_change_password) {
       state.authView = 'force_password';
       render();
-    } else if (bioSupported() && isBiometricEnabledFor(data.id)) {
+    } else if (!fresh && bioSupported() && isBiometricEnabledFor(data.id)) {
       state.authView = 'biometric_lock';
       render();
     } else {
@@ -560,7 +570,8 @@ function renderLanding() {
   ].filter(d => !FROZEN.includes(d.id));
   content.innerHTML = `
     <div style="max-width:420px; margin:30px auto 0;">
-      <p style="text-align:center; color:var(--ink-soft); font-weight:600; margin-bottom:16px;">اختر بوابتك للدخول</p>
+      ${deviceHasPasskey() ? `<button class="btn full" id="btn-bio-login">🔓 ادخل ببصمتك</button><div id="bio-login-error" role="alert" style="color:var(--red-ink); font-size:13px; margin:10px 0; font-weight:600; text-align:center;"></div>` : ''}
+      <p style="text-align:center; color:var(--ink-soft); font-weight:600; margin-bottom:16px;">${deviceHasPasskey() ? 'أو اختر بوابتك للدخول بكلمة المرور' : 'اختر بوابتك للدخول'}</p>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         ${doors.map(d => `
           <button class="door-btn" data-portal="${d.id}" style="
@@ -572,6 +583,7 @@ function renderLanding() {
       </div>
     </div>
   `;
+  wireBioLogin(document.getElementById('btn-bio-login'), document.getElementById('bio-login-error'));
   document.querySelectorAll('.door-btn').forEach(b => b.onclick = () => {
     state.selectedPortal = b.dataset.portal;
     state.authView = 'login';
@@ -596,10 +608,12 @@ function renderLoginScreen() {
       <div class="field"><label>كلمة المرور</label>${passwordFieldHTML('login-password', '••••••••')}</div>
       <div id="login-error" style="color:var(--red-ink); font-size:13px; margin-bottom:10px; font-weight:600;"></div>
       <button class="btn full" id="btn-login">دخول</button>
+      ${deviceHasPasskey() ? '<button class="btn ghost full" id="btn-bio-login" style="margin-top:10px;">🔓 ادخل ببصمتك</button>' : ''}
     </div>
   `;
   wirePasswordToggles(content);
   if (state.authError) document.getElementById('login-error').textContent = state.authError;
+  wireBioLogin(document.getElementById('btn-bio-login'), document.getElementById('login-error'));
   const backBtn = document.getElementById('btn-back-landing');
   if (backBtn) backBtn.onclick = () => { state.authView = 'landing'; state.selectedPortal = null; render(); };
 
@@ -617,7 +631,7 @@ function renderLoginScreen() {
       return;
     }
     const { data: { session } } = await sb.auth.getSession();
-    await loadProfileAndProceed(session.user.email);
+    await loadProfileAndProceed(session.user.email, true);
   };
 }
 
@@ -673,6 +687,7 @@ function renderBiometricLockScreen() {
   const doUnlock = async () => {
     const errEl = document.getElementById('bio-lock-error');
     if (errEl) errEl.textContent = '';
+    if (isPasskey(state.profile.id)) { const e = await passkeyLogin(); if (e && errEl) errEl.textContent = e; return; }
     const ok = await verifyBiometric(state.profile.id);
     if (ok) {
       state.authView = 'app';
@@ -703,7 +718,7 @@ async function handleLogout() {
 
 function openSettingsModal() {
   const profileId = state.profile.id;
-  const bioOn = bioSupported() && isBiometricEnabledFor(profileId);
+  const bioOn = bioSupported() && isPasskey(profileId), bioOld = !bioOn && isBiometricEnabledFor(profileId);
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
   backdrop.innerHTML = `
@@ -722,9 +737,9 @@ function openSettingsModal() {
         <h4 style="margin:0 0 8px; font-size:14px; color:var(--green-deep);">🔒 الدخول بالبصمة</h4>
         ${!bioSupported()
           ? `<p class="hint">جهازك أو المتصفح الحالي لا يدعم الدخول بالبصمة.</p>`
-          : `<p class="hint">${bioOn ? 'مفعّلة على هذا الجهاز. عند فتح التطبيق سيُطلب منك التحقق ببصمتك بدل كتابة كلمة المرور.' : 'فعّلها لتدخل على هذا الجهاز ببصمتك أو وجهك بدل كتابة كلمة المرور كل مرة.'}</p>
+          : `<p class="hint">${bioOn ? 'مفعّلة على هذا الجهاز. ادخل ببصمتك أو وجهك بدل كلمة المرور، حتى بعد الخروج.' : bioOld ? 'بصمتك تفتح القفل فقط. حدّثها لتدخل بها بعد الخروج أيضاً.' : 'فعّلها لتدخل على هذا الجهاز ببصمتك أو وجهك بدل كتابة كلمة المرور كل مرة. لا تفعّلها على جهاز يستعمله غيرك.'}</p>
              <div id="bio-error" style="color:var(--red-ink); font-size:13px; margin-bottom:8px; font-weight:600;"></div>
-             <button class="btn ${bioOn ? 'ghost' : ''} full" id="btn-toggle-bio">${bioOn ? 'إلغاء الدخول بالبصمة على هذا الجهاز' : '🔓 تفعيل الدخول بالبصمة على هذا الجهاز'}</button>`
+             <button class="btn ${bioOn ? 'ghost' : ''} full" id="btn-toggle-bio">${bioOn ? 'إلغاء الدخول بالبصمة على هذا الجهاز' : bioOld ? '🔓 تحديث الدخول بالبصمة' : '🔓 تفعيل الدخول بالبصمة على هذا الجهاز'}</button>`
         }
       </div>
 
@@ -770,23 +785,11 @@ function openSettingsModal() {
   const bioBtn = backdrop.querySelector('#btn-toggle-bio');
   if (bioBtn) {
     bioBtn.onclick = async () => {
-      const errEl = backdrop.querySelector('#bio-error');
-      if (isBiometricEnabledFor(profileId)) {
-        disableBiometric();
-        close();
-        openSettingsModal();
-      } else {
-        bioBtn.disabled = true; bioBtn.textContent = "جارِ التفعيل...";
-        const ok = await enableBiometric();
-        bioBtn.disabled = false;
-        if (ok) {
-          close();
-          openSettingsModal();
-        } else {
-          bioBtn.textContent = '🔓 تفعيل الدخول بالبصمة على هذا الجهاز';
-          if (errEl) errEl.textContent = "لم يتم التفعيل.";
-        }
-      }
+      const errEl = backdrop.querySelector('#bio-error'), was = bioBtn.textContent;
+      errEl.textContent = ''; bioBtn.disabled = true; bioBtn.textContent = bioOn ? 'جارِ الإلغاء...' : 'جارِ التفعيل...';
+      const e = await (bioOn ? disableBiometric() : enableBiometric());
+      if (e) { errEl.textContent = e; bioBtn.disabled = false; bioBtn.textContent = was; return; }
+      close(); openSettingsModal();
     };
   }
 }
