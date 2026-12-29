@@ -184,6 +184,10 @@
   .cc-sel .btn { padding: 8px 12px; font-size: 13px; background: #fff; color: var(--green-deep); border-color: #fff; }
   .st-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; } .st-opts label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 12px; border: 1.5px solid var(--stitch); border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
   .st-opts label:has(input:checked) { border-color: var(--green); background: #EEF4EA; } .st-opts input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+  .pp-who { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); } .pp-q { margin: 0 0 6px; font-weight: 800; font-size: 15px; } .st-opts.pp label { min-height: 48px; }
+  .due { border: 2px solid #3E7CB8; } .due h2 { margin: 0; } .due-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px dashed var(--stitch); } .due-row > div:first-child { flex: 1 1 260px; font-size: 14px; } .due-row a { color: var(--green-deep); font-weight: 800; font-size: 16px; } .due-row small { display: block; color: var(--ink-soft); font-size: 12.5px; overflow-wrap: anywhere; } .due-row .late { color: var(--red-ink); font-weight: 700; }
+  .due-acts { display: flex; flex-wrap: wrap; gap: 8px; } .due-acts .btn { min-height: 44px; padding: 8px 16px; font-size: 14px; }
+  .toast { position: fixed; inset-inline: 16px; bottom: 18px; z-index: 60; max-width: 460px; margin: auto; padding: 14px 18px; border-radius: 12px; background: var(--green-deep); color: #fff; font-weight: 700; font-size: 14.5px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   .m-err { color: var(--red-ink); font-size: 13px; font-weight: 700; min-height: 20px; margin: 8px 0 0; } .m-hist { margin: 14px 0 0; padding: 0; list-style: none; font-size: 12.5px; } .m-hist li { padding: 7px 0; border-top: 1px dashed var(--stitch); } .m-hist small { color: var(--ink-soft); }
   .work-bar { display: flex; height: 16px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 4px 0 10px; } .work-bar i { display: block; } .work-bar .done { background: #3F8F2A; } .work-bar .cancelled { background: #C8453B; } .work-bar .rejected { background: #7A4E8F; } .work-bar .open { background: #E3A72F; }
   .work-leg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 14px; } .work-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 6px; } .work-leg .done { background: #3F8F2A; } .work-leg .cancelled { background: #C8453B; } .work-leg .rejected { background: #7A4E8F; } .work-leg .open { background: #E3A72F; } .work-leg .postponed, .work-bar .postponed { background: #3E7CB8; }
@@ -1368,8 +1372,71 @@ function openModal(title, html) {
 }
 async function setStatus(body) {
   const r = await botRequests('', 'POST', { action: 'status', ...body });
-  if (!r.error) { state.cc.sel.clear(); await Promise.all([loadCcList(true, true), loadCcTiles(true)]); }
+  if (!r.error) { state.cc.sel.clear(); await Promise.all([loadCcList(true, true), loadCcTiles(true), renderDue()]); }
   return r;
+}
+function toast(text) {
+  document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 7000);
+}
+// كل صفوف القائمة لا أول 50 فقط
+async function ccAll(params) {
+  const rows = []; let total = 1;
+  for (let page = 1; rows.length < total && page <= 20; page++) {
+    const { data, error } = await botRequests('view=list&' + new URLSearchParams({ ...params, page }));
+    if (error || !Array.isArray(data?.rows)) return { error: error || { message: 'ردّ غير متوقع من الخادم' } };
+    total = data.total; if (!data.rows.length) break; rows.push(...data.rows);
+  }
+  return { rows };
+}
+// غداً، بعد غد، أو اسم اليوم
+const dayName = d => { const t = todayStr(), w = fmtDay(d, { weekday: 'long' }); return d === addDays(t, 1) ? `غداً ${w}` : d === addDays(t, 2) ? `بعد غد ${w}` : longDay(d); };
+const toDay = d => dayName(d).replace(/^غداً/, 'غد'); // بعد حرف الجر
+// تأجيل طلب واحد: يوم وسبب ثم حفظ. أيام العطلة لا تُعرض، ويمكن اختيارها من «يوم آخر»
+function openPostpone(r) {
+  const today = todayStr(), off = state.botDays?.settings?.off_days || [], base = r.due_day > today ? r.due_day : today, days = [], already = r.due_day > today && r.status === OPEN;
+  for (let d = addDays(base, 1); days.length < 3; d = addDays(d, 1)) if (off.length > 6 || !off.includes(new Date(d + 'T12:00:00Z').getUTCDay())) days.push(d);
+  const m = openModal(r.postpone_count ? 'تأجيل مرة أخرى' : 'تأجيل الطلب', `<form>
+    <p class="pp-who"><b dir="ltr">${esc(r.phone || r.reference || '')}</b>، ${esc(r.governorates?.name_ar || 'بلا محافظة')}${r.agents?.name ? `، المندوب ${esc(r.agents.name)}` : ''}</p>
+    ${already ? `<p class="bot-warn">هذا الطلب محسوب على ${toDay(r.due_day)} من نفسه. أجّله فقط إن أراد العميل يوماً بعده.</p>` : ''}
+    <p class="pp-q" id="pp-d">إلى أي يوم؟</p><div class="st-opts pp" role="radiogroup" aria-labelledby="pp-d">${days.map((d, i) => `<label><input type="radio" name="d" value="${d}" ${i ? '' : 'checked'} />${dayName(d)}</label>`).join('')}<label><input type="radio" name="d" value="" />يوم آخر</label></div>
+    <div data-date hidden style="margin-bottom:14px;"><label for="pp-date">اختر اليوم</label><input type="date" id="pp-date" min="${addDays(today, 1)}" max="${addDays(today, 90)}" /></div>
+    <p class="pp-q" id="pp-w">لماذا؟</p><div class="st-opts pp" role="radiogroup" aria-labelledby="pp-w">${REASONS[POSTPONED].map(x => `<label><input type="radio" name="w" value="${x}" />${x}</label>`).join('')}</div>
+    <div data-note hidden><label for="pp-note">اكتب السبب</label><input id="pp-note" maxlength="300" /></div>
+    <p class="m-err" role="alert"></p>
+    <div class="modal-actions"><button class="btn" type="submit" style="flex:2;"></button><button class="btn ghost" type="button" data-close style="flex:1;">رجوع</button></div></form>`);
+  const f = m.el.querySelector('form'), b = f.querySelector('[type=submit]'), err = f.querySelector('.m-err'), date = f.querySelector('#pp-date'), note = f.querySelector('#pp-note'), to = () => f.elements.d.value || date.value;
+  const show = () => { f.querySelector('[data-date]').hidden = !!f.elements.d.value; f.querySelector('[data-note]').hidden = f.elements.w.value !== OTHER; b.textContent = to() ? `أجّل إلى ${toDay(to())}` : 'أجّل'; err.textContent = ''; };
+  f.onchange = show; show();
+  f.onsubmit = async e => {
+    e.preventDefault(); const why = f.elements.w.value, day = to();
+    if (!day) { err.textContent = 'اختر اليوم'; date.focus(); return; }
+    if (!why) { err.textContent = 'اختر السبب'; return; }
+    if (why === OTHER && !note.value.trim()) { err.textContent = 'اكتب السبب'; note.focus(); return; }
+    b.disabled = true; const { error } = await setStatus({ ids: [r.id], status: POSTPONED, reason: why, note: why === OTHER ? note.value : null, to: day });
+    if (error) { err.textContent = error.message; b.disabled = false; return; }
+    m.close(); toast(`أُجّل إلى ${toDay(day)}، وسيظهر لك في أعلى الصفحة ذلك اليوم.${r.agents?.name ? ` أبلغ المندوب ${r.agents.name}.` : ''}`);
+  };
+}
+// المؤجل الذي حلّ موعده: يظهر وحده في أعلى الصفحة حتى تُسجَّل نتيجته، أياً كانت المرشحات
+let dueSeq = 0;
+async function renderDue() {
+  const seq = ++dueSeq, today = todayStr(), [D, U] = await Promise.all([ccAll({ state: OPEN, from: state.botDays?.start || '', to: today }), botRequests('view=list&' + new URLSearchParams({ state: POSTPONED, from: addDays(today, 1) }))]);
+  const box = document.getElementById('cc-due'); if (!box || seq !== dueSeq) return;
+  if (D.error) { box.innerHTML = '<div class="card due"><p class="bot-warn" style="margin:0;">تعذّر تحميل الطلبات المؤجلة. <button class="btn ghost" id="due-retry">إعادة المحاولة</button></p></div>'; document.getElementById('due-retry').onclick = renderDue; return; }
+  const L = D.rows.filter(r => r.postpone_count > 0).sort((a, b) => a.due_day < b.due_day ? -1 : a.due_day > b.due_day ? 1 : a.id - b.id), next = U.data?.total || 0;
+  if (!L.length && !next) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="card due"><div class="bot-head"><h2>⏰ ${L.length ? 'مؤجلة حان موعدها' : 'لا مؤجل حان موعده'}</h2>${L.length ? `<span class="hint-inline">${fmtN(L.length)}</span>` : ''}${next ? `<button class="btn ghost" id="due-next" style="padding:9px 14px; font-size:13px;">المؤجلة لأيام قادمة: ${fmtN(next)}</button>` : ''}</div>
+    ${L.map((r, i) => `<div class="due-row"><div>${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : `<b>${esc(r.reference || '')}</b>`}${r.due_day < today ? ` <span class="late">متأخر من ${longDay(r.due_day)}</span>` : ''}
+      <small>${esc(r.governorates?.name_ar || 'بلا محافظة')}، ${addressHtml(r.address)}</small><small>${r.agents?.name ? `المندوب: ${esc(r.agents.name)}. ` : ''}${esc([r.reason, r.note].filter(Boolean).join('، '))}</small></div>
+      <div class="due-acts"><button class="btn" data-dok="${i}">نُفّذ</button><button class="btn ghost" data-dpp="${i}">أجّل مرة أخرى</button><button class="btn ghost" data-dst="${i}">أُلغي أو رُفض</button></div></div>`).join('')}</div>`;
+  const on = (k, fn) => box.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => fn(L[+b.dataset[k]], b));
+  on('dok', async (r, b) => { b.disabled = true; const { error } = await setStatus({ ids: [r.id], status: DONE }); if (error) { alert('تعذّر الحفظ: ' + error.message); b.disabled = false; } });
+  on('dpp', r => openPostpone(r)); on('dst', r => openStatusModal([r]));
+  const nx = document.getElementById('due-next'); if (nx) nx.onclick = () => {
+    const set = (id, v) => document.getElementById(id).value = v; ['cc-q', 'cc-gov', 'cc-agent', 'cc-to'].forEach(id => set(id, '')); set('cc-from', addDays(today, 1)); set('cc-state', POSTPONED);
+    document.getElementById('cc-state').onchange(); document.querySelector('.cc-filters').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
 }
 // تغيير حالة طلب أو عدة طلبات
 function openStatusModal(rows) {
@@ -1402,9 +1469,9 @@ function openStatusModal(rows) {
 }
 // حسم اليوم: كل ما لم تُسجَّل له حالة في يوم العمل المختار يصير منفّذاً
 function openDayModal() {
-  const { start, agents } = state.botDays, today = todayStr(); let seq = 0, last = null;
+  const { start, agents } = state.botDays, today = todayStr(); let seq = 0, last = null, late = false;
   const m = openModal('حسم طلبات اليوم', `<form>
-    <p style="margin:0 0 14px;">سجّل أولاً الملغي والمرفوض والمؤجل. ثم اضغط الزر، فيصير كل ما بقي من طلبات اليوم منفّذاً.</p>
+    <p style="margin:0 0 14px;">في آخر الدوام فقط. سجّل أولاً ما أُجّل أو أُلغي أو رُفض، ثم اضغط الزر فيصير كل ما بقي منفّذاً.</p>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;"><div><label for="dy-d">يوم العمل</label><input type="date" id="dy-d" value="${today}" min="${start}" max="${today}" required /></div>
     <div><label for="dy-a">المندوب</label><select id="dy-a"><option value="">كل المناديب</option>${agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div></div>
     <p class="m-err" role="alert"></p>
@@ -1412,14 +1479,17 @@ function openDayModal() {
   const f = m.el.querySelector('form'), b = f.querySelector('[type=submit]'), err = f.querySelector('.m-err'), D = f.querySelector('#dy-d'), A = f.querySelector('#dy-a');
   const count = async () => {
     const n = ++seq; b.disabled = true; last = null; err.textContent = ''; if (!D.value) return;
-    const { data, error } = await botRequests('view=list&' + new URLSearchParams({ state: OPEN, from: D.value, to: D.value, agent: A.value }));
-    if (n !== seq) return;
+    const { rows, error } = await ccAll({ state: OPEN, from: D.value, to: D.value, agent: A.value });
+    if (n !== seq) return; late = false;
     if (error) { err.textContent = error.message; b.textContent = 'تعذّر العد'; return; }
-    last = data.total ? { day: D.value, agent: A.value, max_id: data.rows[0].id } : null; b.disabled = !last;
-    b.textContent = last ? `تسجيل ${fmtN(data.total)} طلباً منفّذاً` : 'لا طلبات تنتظر الحسم';
+    // مؤجل حلّ موعده ولم تُسجَّل نتيجته: لا يُحسم منفّذاً بصمت
+    const pp = rows.filter(r => r.postpone_count > 0).length;
+    if (pp) { late = true; b.disabled = false; err.textContent = `بقيت طلبات مؤجلة حان موعدها ولم تُسجَّل نتيجتها: ${fmtN(pp)}. سجّل كل واحد منها أولاً.`; b.textContent = 'اعرضها لي'; return; }
+    last = rows.length ? { day: D.value, agent: A.value, max_id: rows[0].id } : null; b.disabled = !last;
+    b.textContent = last ? `تسجيل ${fmtN(rows.length)} طلباً منفّذاً` : 'لا طلبات تنتظر الحسم';
   };
   f.onchange = count; count();
-  f.onsubmit = async e => { e.preventDefault(); if (!last) return; b.disabled = true; const { error } = await setStatus({ ...last, status: DONE }); if (error) { err.textContent = error.message; b.disabled = false; } else m.close(); };
+  f.onsubmit = async e => { e.preventDefault(); if (late) { m.close(); document.getElementById('cc-due').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } if (!last) return; b.disabled = true; const { error } = await setStatus({ ...last, status: DONE }); if (error) { err.textContent = error.message; b.disabled = false; } else m.close(); };
 }
 function openWorkSettings() {
   const s = state.botDays.settings || { day_end: '', off_days: [] };
@@ -1655,6 +1725,7 @@ function renderCallCenter(el) {
   const f = state.cc || (state.cc = { q: '', gov: '', agent: '', state: '', from: '', to: '', page: 1, sel: new Map() });
   el.innerHTML = `
     <div id="cc-tiles"></div>
+    <div id="cc-due"></div>
     <div id="agents-day"></div>
     <div id="cc-leads"></div>
     <div class="card cc-filters">
@@ -1677,15 +1748,15 @@ function renderCallCenter(el) {
   document.getElementById('cc-q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => document.getElementById('cc-q') && apply(), 350); };
   ['cc-gov', 'cc-agent', 'cc-state', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).onchange = apply);
   el.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
-    const k = b.dataset.quick, today = todayStr(), set = (a, z) => { document.getElementById('cc-from').value = a; document.getElementById('cc-to').value = z; };
+    const k = b.dataset.quick, today = todayStr(), set = (a, z) => { document.getElementById('cc-from').value = a; document.getElementById('cc-to').value = z; document.getElementById('cc-state').value = ''; };
     if (k === 'all') { set('', ''); ['cc-q', 'cc-gov', 'cc-agent', 'cc-state'].forEach(id => document.getElementById(id).value = ''); }
     else if (k === 'next') set(addDays(today, 1), ''); else if (k === '7') set(addDays(today, -6), today); else set(addDays(today, -Number(k)), addDays(today, -Number(k)));
     apply();
   });
   document.getElementById('btn-print-cc').onclick = e => printCcList(e.currentTarget);
   document.getElementById('btn-sum-cc').onclick = openSummaryModal;
-  document.getElementById('btn-refresh-cc').onclick = () => { loadCcList(); loadCcTiles(true); };
-  loadCcTiles();
+  document.getElementById('btn-refresh-cc').onclick = () => { loadCcList(); loadCcTiles(true); renderDue(); };
+  loadCcTiles().then(renderDue);
   loadCcList();
   renderAgentsDay();
   renderLeads();
@@ -1742,13 +1813,14 @@ async function loadCcList(quiet, force) {
           <td data-l="وقت الاستلام">${esc(r.pickup_time || '—')}</td>
           <td data-l="المندوب">${esc(r.agents?.name || '—')}</td>
           <td data-l="الحالة"><span><span class="st ${STATE_CLASS[r.status] || ''}">${esc(r.status)}</span><small>${esc(stateNote(r))}</small></span></td>
-          <td class="acts">${r.status === OPEN ? `<button class="btn ghost ok-btn" data-ok="${i}">نُفّذ</button> ` : ''}<button class="btn ghost" data-st="${i}">الحالة</button> <button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
+          <td class="acts">${r.status === OPEN ? `<button class="btn ghost ok-btn" data-ok="${i}">نُفّذ</button> <button class="btn ghost" data-pp="${i}">أجّل</button> ` : r.status === POSTPONED ? `<button class="btn ghost" data-pp="${i}">غيّر الموعد</button> ` : ''}<button class="btn ghost" data-st="${i}">${r.status === OPEN ? 'أُلغي أو رُفض' : 'الحالة'}</button> <button class="btn ghost" data-cc-details="${i}">تفاصيل</button></td></tr>`).join('')}
       </tbody></table><div class="cc-sel" hidden></div>
       <nav class="cc-pages" aria-label="صفحات الطلبات"><button class="btn ghost" id="cc-prev" ${f.page <= 1 ? 'disabled' : ''}>السابق</button><span>صفحة ${f.page} من ${pages}</span><button class="btn ghost" id="cc-next" ${f.page >= pages ? 'disabled' : ''}>التالي</button></nav>`}
     </div>`;
   box.querySelectorAll('[data-cc-details]').forEach(b => b.onclick = () => openRequestDetailsModal(rows[Number(b.dataset.ccDetails)]));
   document.getElementById('cc-add').onclick = openAddModal;
   document.getElementById('cc-day').onclick = () => state.botDays?.work ? openDayModal() : loadCcTiles(true);
+  box.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => openPostpone(rows[+b.dataset.pp]));
   box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStatusModal([rows[+b.dataset.st]]));
   box.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { b.disabled = true; const { error } = await setStatus({ ids: [rows[+b.dataset.ok].id], status: DONE }); if (error) { alert('تعذّر الحفظ: ' + error.message); b.disabled = false; } });
   const bar = box.querySelector('.cc-sel'), picks = [...box.querySelectorAll('[data-pick]')], sync = () => {
@@ -1773,7 +1845,7 @@ async function loadCcList(quiet, force) {
 // الصفحة تبقى مفتوحة طوال الدوام: تتحدث الطلبات كل دقيقتين ما دامت ظاهرة
 setInterval(() => {
   if (document.hidden || state.authView !== 'app' || document.querySelector('.modal-backdrop')) return;
-  if (state.tab === 'call_center') { loadCcList(true); loadCcTiles(true); if (!document.getElementById('cc-leads')?.contains(document.activeElement)) renderLeads(true); }
+  if (state.tab === 'call_center') { loadCcList(true); loadCcTiles(true); renderDue(); if (!document.getElementById('cc-leads')?.contains(document.activeElement)) renderLeads(true); }
   else if (state.tab === 'manager') renderBotStats(true);
 }, 120000);
 
