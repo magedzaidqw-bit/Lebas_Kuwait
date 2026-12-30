@@ -104,3 +104,4 @@ table.st td.num{direction:rtl;text-align:right}@media screen and (max-width:800p
 /* إكمال البيانات: البطاقة بجانب الخانات */
 .fillc{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;gap:24px;align-items:start}.fillc h2{margin:0}.fillc .pic img,.fillc .pic iframe{display:block;width:100%;border:1px solid var(--soft);border-radius:10px;margin-bottom:10px;background:#fff}.fillc .pic img{max-height:520px;object-fit:contain}.fillc .pic iframe{height:420px}
 @media screen and (max-width:800px){.fillc{grid-template-columns:1fr}.fillc .pic img{max-height:340px}.fillc .pic iframe{height:300px}}
+.fillc .pic .btn{margin-inline-end:8px}.hint.good{color:var(--green,#2F5220);font-weight:700}.hint.warn{color:var(--red);font-weight:700}
