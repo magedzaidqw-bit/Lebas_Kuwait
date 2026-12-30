@@ -4,7 +4,7 @@ let ocrWorker = null;
 const civilForm = n => /^[23]\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{5}$/.test(n);
 const civilSum = n => { const s = [2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2].reduce((a, w, i) => a + w * +n[i], 0); return 11 - s % 11 === +n[11]; };
 function civilFind(text) { // السطر الواحد قد يأتي مقطعاً بمسافات
-  const C = new Set(); for (const l of digits(text).split("\n")) for (const run of l.replace(/(\d)[ .,'-]+(?=\d)/g, "$1").match(/\d{12,}/g) || []) for (let i = 0; i + 12 <= run.length; i++) { const n = run.slice(i, i + 12); if (civilForm(n)) C.add(n); }
+  const C = new Set(); for (const l of String(text).split("\n")) for (const run of l.replace(/(\d)[ .,'-]+(?=\d)/g, "$1").match(/\d{12,}/g) || []) for (let i = 0; i + 12 <= run.length; i++) { const n = run.slice(i, i + 12); if (civilForm(n)) C.add(n); }
   return [...C];
 }
 async function ocrReady() {
