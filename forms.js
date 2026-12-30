@@ -4,7 +4,7 @@ const FORM_GROUPS = [['موظف جديد', '20 21 33'], ['طلبات الموظ�
 const FORM_WHO = [['اسم الموظف', 'name'], ['الوظيفة', 'job'], ['الجنسية', 'nat'], ['الرقم المدني', 'civil'], ['رقم الهاتف', 'phone'], ['رقم الملف الوظيفي', 'no']];
 // خانات كل نموذج التي تُملأ، بنص عنوانها كما هو في النموذج
 const FORM_MORE = {
-  '04': [['تاريخ التسليم', 'date']], '05': [['تاريخ التسوية', 'date']], '06': [['اسم السائق', 'name']], '07': [['اسم السائق', 'name'], ['الهاتف', 'phone']],
+  '04': [['تاريخ التسليم', 'date']], '05': [['تاريخ التسوية', 'date']], '01': [['انتهاء الدفتر', 'reg']], '06': [['اسم السائق', 'name'], ['رقم اللوحة', 'plate']], '07': [['اسم السائق', 'name'], ['الهاتف', 'phone'], ['رقم اللوحة', 'plate'], ['رقم الرخصة وانتهاؤها', 'lic']],
   '20': [['الاسم كما في البطاقة', 'name'], ['الهاتف', 'phone'], ['البريد الإلكتروني', 'email'], ['عنوان السكن', 'address'], ['جهة اتصال للطوارئ', 'sos'], ['هاتفها وصلتها', 'sosPhone'], ['المدير المباشر', 'boss'], ['تاريخ المباشرة الأولى', 'start']],
   '21': [['تاريخ المباشرة', 'start'], ['المدير المباشر', 'boss'], ['مكان العمل', 'branch']], '22': [['تاريخ الطلب', 'date']], '23': [['تاريخ الطلب', 'date']], '24': [['تاريخ الأمر', 'date']],
   '29': [['تاريخ المباشرة', 'start']], '30': [['آخر يوم عمل', 'end']], '31': [['تاريخ المباشرة الأولى', 'start'], ['آخر يوم عمل', 'end']], '32': [['الاسم', 'name'], ['التاريخ', 'date']], '36': [['اسم من وجدها', 'name']],
@@ -40,11 +40,14 @@ async function formsDraw(box) {
 }
 // ملف موظف واحد، يُقرأ عند اختياره ولا يُحفظ بعد إغلاق النافذة
 async function formEmployee(id) {
-  const q = (t, c = '*', k = 'employee_id') => sb.from(t).select(c).eq(k, id), R = await Promise.all([q('employees', '*', 'id').single(), q('employee_private').maybeSingle(), q('employment_terms').order('start_date'), q('employee_documents', 'type_id,expiry_date,status').eq('status', 'current'), sb.from('document_types').select('id,name'), q('asset_assignments', 'asset_id,condition_out,returned_on').is('returned_on', null), sb.from('hr_job_titles').select('id,name')]);
+  const q = (t, c = '*', k = 'employee_id') => sb.from(t).select(c).eq(k, id), R = await Promise.all([q('employees', '*', 'id').single(), q('employee_private').maybeSingle(), q('employment_terms').order('start_date'), q('employee_documents', 'type_id,number,expiry_date,status').eq('status', 'current'), sb.from('document_types').select('id,name'), q('asset_assignments', 'asset_id,condition_out,returned_on').is('returned_on', null), sb.from('hr_job_titles').select('id,name')]);
   const bad = R.find(x => x.error); if (bad) throw bad.error;
   const [e, p, terms, docs, types, asg, jobs] = R.map(x => x.data), ids = asg.map(a => a.asset_id), as = ids.length ? await sb.from('hr_assets').select('id,name,serial,category').in('id', ids) : { data: [] }; if (as.error) throw as.error;
+  // ما ينقص الملف يُؤخذ من الوثائق: رقم البطاقة المدنية، والرخصة، ودفتر المركبة التي بحوزته
+  const doc = n => docs.find(d => types.find(t => t.id === d.type_id)?.name === n), card = doc('البطاقة المدنية')?.number, lic = doc('رخصة القيادة'), cars = as.data.filter(a => a.category === 'vehicle' && a.serial), car = cars.length === 1 ? cars[0] : null; let reg = null;
+  if (car) { const c = await sb.from('company_documents').select('id,name').like('name', `دفتر%${car.serial}%`), f = c.data?.length === 1 ? await sb.from('company_document_files').select('expiry_date').eq('document_id', c.data[0].id).eq('status', 'current').maybeSingle() : {}; reg = f.data?.expiry_date; }
   const today = todayStr(), term = terms.filter(t => t.start_date <= today).pop();
-  return { name: e.full_name_ar, job: jobs.find(j => j.id === e.job_title_id)?.name, nat: p?.nationality, civil: p?.civil_id, phone: e.phone, no: String(e.employee_no).padStart(4, '0'), email: p?.email, address: p?.address, sos: p?.emergency_name, sosPhone: p?.emergency_phone, boss: licWho(e.manager_id), start: licDate(e.start_date), end: licDate(e.ended_on), branch: e.branch, contract: term?.contract_type,
+  return { name: e.full_name_ar, job: jobs.find(j => j.id === e.job_title_id)?.name, nat: p?.nationality, civil: p?.civil_id || (/^\d{12}$/.test(card || '') ? card : null), plate: car?.serial, reg: licDate(reg), lic: lic ? [lic.number, lic.expiry_date && `تنتهي ${licDate(lic.expiry_date)}`].filter(Boolean).join('، ') : null, phone: e.phone, no: String(e.employee_no).padStart(4, '0'), email: p?.email, address: p?.address, sos: p?.emergency_name, sosPhone: p?.emergency_phone, boss: licWho(e.manager_id), start: licDate(e.start_date || e.hire_date), end: licDate(e.ended_on), branch: e.branch, contract: term?.contract_type,
     docs: docs.map(d => ({ name: types.find(t => t.id === d.type_id)?.name, exp: licDate(d.expiry_date) })), assets: asg.map(a => ({ ...as.data.find(x => x.id === a.asset_id), cond: a.condition_out })) };
 }
 const formFields = k => [...FORM_WHO, ...(FORM_MORE[k] || [])];
@@ -79,7 +82,7 @@ function formOpen(f) {
     go.disabled = true; note.textContent = 'جارِ قراءة ملف الموظف...';
     try { const d = await formEmployee(id); if (s !== seq) return; data = d; } catch (x) { if (s !== seq) return; console.error(x); note.textContent = ''; err.textContent = 'تعذّر قراءة ملف الموظف. اختره مرة أخرى.'; form.elements.who.value = ''; go.disabled = false; return; }
     const has = l => f.body.some(b => b[0] === 't' && b[2].some(r => r[1].some((c, i) => c[1] === l && r[1][i + 1]?.[1] === ''))), miss = [...new Set(formFields(k).filter(([l, q]) => q in FORM_NAMES && has(l) && !data[q]).map(x => FORM_NAMES[x[1]]))]; if ((k === '20' || k === '29') && !data.contract) miss.push(FORM_NAMES.contract); if (k === '32' && !(data.start && data.end)) miss.push('مدة الخدمة');
-    note.innerHTML = miss.length ? `تستطيع الطباعة الآن، وتبقى هذه الخانات فارغة لتُكتب باليد: <b>${miss.join('، ')}</b>. صور البطاقات لا تملؤها. <a href="hr.html#/employees/${id}">اكتبها مرة واحدة في ملف الموظف</a>` : 'بيانات الموظف المطلوبة لهذا النموذج مكتملة.'; go.disabled = false; };
+    note.innerHTML = miss.length ? `تستطيع الطباعة الآن، وتبقى هذه الخانات فارغة لتُكتب باليد: <b>${miss.join('، ')}</b>. <a href="hr.html#/data/${id}">اكتبها مرة واحدة وبطاقته أمامك</a>، فتظهر في كل النماذج.` : 'بيانات الموظف المطلوبة لهذا النموذج مكتملة.'; go.disabled = false; };
   form.onsubmit = async e => { e.preventDefault(); const blank = form.elements.who.value === 'blank'; if (!blank && !data) return; go.disabled = true;
     if (!document.getElementById('lf-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'lf-css', textContent: FORM_CSS }));
     try { await LebasReport.print({ title: blank ? f.title : `${f.title} - ${data.name}`, page: formHtml(f, formFill(f, blank ? null : { ...data, date: licDate(form.elements.date?.value) })) }); } finally { go.disabled = false; } };
