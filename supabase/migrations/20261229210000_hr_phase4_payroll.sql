@@ -325,7 +325,8 @@ create function public.hr_advance_decide(p_id uuid, p_ok boolean, p_note text de
 declare a public.hr_advances;
 begin
   if not public.hr_is_manager() then raise exception 'السلف يعتمدها المدير' using errcode = '42501'; end if; select * into a from public.hr_advances where id = p_id for update; if a.status is distinct from 'pending' then raise exception 'الطلب لا ينتظر القرار'; end if;
-  if a.employee_id = public.hr_my_employee() then raise exception 'لا تعتمد سلفة لنفسك' using errcode = '42501'; end if; if p_ok is null or not p_ok and coalesce(btrim(p_note), '') = '' then raise exception 'اكتب سبب الرفض'; end if;
+  -- المدير يعتمد سلفته بنفسه (قرار ماجد 2026-12-30)، ويبقى اسمه ووقت القرار محفوظين
+  if p_ok is null or not p_ok and coalesce(btrim(p_note), '') = '' then raise exception 'اكتب سبب الرفض'; end if;
   if p_ok and a.amount > public.hr_setting('spend_cap')::numeric and coalesce(btrim(p_note), '') = '' then raise exception 'السلفة فوق حد المدير منفرداً، وهو % د.ك. اكتب موافقة الشريك وتاريخها', public.hr_setting('spend_cap'); end if;
   if p_installment is not null and (p_installment <= 0 or p_installment > a.amount or p_installment <> round(p_installment, 3)) then raise exception 'القسط أكبر من صفر ولا يزيد على السلفة'; end if;
   update public.hr_advances set status = case when p_ok then 'approved' else 'rejected' end, installment = coalesce(p_installment, installment), decided_by = public.hr_me(), decided_at = now(), decision_note = nullif(btrim(p_note), '') where id = p_id;
