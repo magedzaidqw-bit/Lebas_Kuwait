@@ -1810,7 +1810,7 @@ async function loadCcList(quiet, force) {
       <table class="cc-table"><thead><tr><th class="pick"><input type="checkbox" id="cc-all" aria-label="تحديد كل طلبات الصفحة" /></th><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>الاستلام</th><th>المندوب</th><th>الحالة</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr>
           <td class="pick" data-l="تحديد"><input type="checkbox" data-pick="${i}" aria-label="تحديد الطلب ${esc(r.reference || '')}" ${f.sel.has(r.id) ? 'checked' : ''} /></td>
-          <td data-l="وقت الطلب"><span><span class="nw">${esc(when(r.created_at))}</span>${r.due_day !== r.arrived && !r.postpone_count ? `<small>يُحسب على ${longDay(r.due_day)}</small>` : ''}</span></td>
+          <td data-l="وقت الطلب"><span><span class="nw">${esc(when(r.created_at))}</span>${r.due_day !== r.arrived && !r.postpone_count ? (r.due_day > today && r.status === OPEN ? `<small class="cc-eve">وصل بعد الدوام. إن لم يُنفَّذ اليوم فهو على ${longDay(r.due_day)}</small>` : `<small>يُحسب على ${longDay(r.due_day)}</small>`) : ''}</span></td>
           <td data-l="المرجع"><span><bdi>${esc(r.reference || '—')}</bdi>${r.source ? `<small>${esc(r.source)}</small>` : ''}</span></td>
           <td data-l="هاتف العميل">${r.phone ? `<a href="tel:+${esc(String(r.phone).replace(/[^0-9]/g, ''))}" dir="ltr">${esc(r.phone)}</a>` : '—'}</td>
           <td data-l="المحافظة والعنوان"><span>${esc(r.governorates?.name_ar || '—')}<small>${addressHtml(r.address)}</small></span></td>
