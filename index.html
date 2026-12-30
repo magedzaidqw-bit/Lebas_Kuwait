@@ -2027,7 +2027,7 @@ function printSummary(from, to) {
   return LebasReport.print({ title: 'ملخص تقرير', sub: `طلبات لباس شراء، ${one ? fmtDay(from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `من ${long(from)} إلى ${long(to)}`}`, by: printedBy(), internal: false,
     meta: to === today ? [['البيانات حتى', `اليوم ${fmtClock(B.now)}`]] : [],
     body: `<div class="lr-sum"><p class="lr-lead">${esc(summaryLine(S))}</p>
-      <div class="lr-cards">${card(one ? 'طلبات اليوم' : 'طلبات المدة', S.all, '#4A4A52', `الوارد الجديد ${fmtN(S.arrived)}`)}${SUM_KEYS.slice(0, 3).map(([k, n, c]) => card(n, S.t[k], c, `${pct(S.t[k], S.all)} من الطلبات`)).join('')}</div>
+      <div class="lr-cards">${card(one ? 'طلبات اليوم' : 'طلبات المدة', S.all, '#4A4A52', `الوارد الجديد ${fmtN(S.arrived)}`)}${SUM_KEYS.slice(0, 2).map(([k, n, c]) => card(n, S.t[k], c, `${pct(S.t[k], S.all)} من الطلبات`)).join('')}${card('ملغي أو مرفوض', S.t.cancelled + S.t.rejected, '#C8453B', `ألغى العميل ${fmtN(S.t.cancelled)}، ورفض المندوب ${fmtN(S.t.rejected)}`)}</div>
       <div class="lr-duo"><section><h2>توزيع الطلبات</h2><div class="lr-donut">${donut}<div class="lr-leg">${legend}</div></div></section>
       <section><h2>المناديب</h2>${S.agents.length ? S.agents.slice(0, 6).map(a => `<div class="lr-ag"><span>${esc(a.name)}</span><b>${fmtN(a.done)} من ${fmtN(sumAll(a))}</b>${stack(a)}</div>`).join('') : '<div class="lr-empty">لا طلبات مستحقة.</div>'}</section></div>
       <h2>${title}</h2>${trend}
