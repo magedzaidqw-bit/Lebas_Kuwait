@@ -1775,7 +1775,8 @@ async function loadCcTiles(force) {
     <div class="stat"><div class="label">وارد اليوم</div><div class="value">${fmtN(botSummary(B.days, today).today)}</div><div class="sub">حتى الآن</div></div>
     <div class="stat"><div class="label">طلبات اليوم</div><div class="value">${fmtN(w.all)}</div><div class="sub">نُفّذ ${fmtN(w.done)}، وأُجّل ${fmtN(w.postponed)}</div></div>
     <div class="stat"><div class="label">لم يُحسم اليوم</div><div class="value">${fmtN(w.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
-    <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div></div>`;
+    <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div>
+    <div class="stat"><div class="label">ملغي أو مرفوض اليوم</div><div class="value">${fmtN(w.cancelled + w.rejected)}</div><div class="sub">ألغى العميل ${fmtN(w.cancelled)}، ورفض المندوب ${fmtN(w.rejected)}</div></div></div>`;
   const ag = document.getElementById('cc-agent');
   if (ag.options.length === 1) { ag.insertAdjacentHTML('beforeend', B.agents.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')); ag.value = state.cc.agent; }
   const sel = document.getElementById('cc-gov');
