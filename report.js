@@ -1,5 +1,6 @@
 // تقارير لباس المطبوعة: شكل واحد لكل الأقسام (index.html وhr.html).
 // LebasReport.print({ title, sub, by, meta: [[العنوان، القيمة]], kpis: [[العنوان، القيمة، ملاحظة]], body: HTML آمن, internal: true })
+// page: صفحة كاملة بترويستها (نماذج الشركة)، HTML آمن، وموضع الشعار فيها [data-logo]
 const LebasReport = (() => {
   const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // الإشارة تبقى يسار الرقم: ‎-50.000 لا 50.000-
@@ -79,13 +80,13 @@ const LebasReport = (() => {
     }
     return h;
   }
-  async function print({ title, sub, by, meta = [], kpis = [], body = "", internal = true }) {
+  async function print({ title, sub, by, meta = [], kpis = [], body = "", internal = true, page }) {
     const h = host(), [img] = await Promise.all([within(loadLogo(), 4000), within(document.fonts?.ready, 3000)]);
-    h.innerHTML = `<div class="lr-top"><div><h1>${e(title)}</h1>${sub ? `<p>${e(sub)}</p>` : ""}</div></div><div class="lr-line"></div>
+    h.innerHTML = page || `<div class="lr-top"><div><h1>${e(title)}</h1>${sub ? `<p>${e(sub)}</p>` : ""}</div></div><div class="lr-line"></div>
       <div class="lr-meta">${[["تاريخ الطباعة", now()], ...(by ? [["طبعه", by]] : []), ...meta].map(([k, v]) => `<span>${e(k)}: <b>${e(v)}</b></span>`).join("")}</div>
       ${kpis.length ? `<div class="lr-kpis">${kpis.map(([k, v, s]) => `<div><span>${e(k)}</span><b>${signed(e(v))}</b>${s ? `<small>${e(s)}</small>` : ""}</div>`).join("")}</div>` : ""}${signed(body)}
       ${internal ? `<div class="lr-internal">للاستخدام الداخلي في الشركة. يحتوي هذا التقرير على بيانات خاصة، فلا يُنشر ولا يُشارك خارجها.</div>` : ""}`;
-    if (img) h.querySelector(".lr-top").prepend(img);
+    if (img) (h.querySelector("[data-logo]") || h.querySelector(".lr-top")).prepend(img);
     const old = document.title; document.title = `لباس - ${title}`; document.body.classList.add("lr-on");
     // تعود الصفحة إلى طباعتها المعتادة عند أول لمسة، لا عند afterprint: الهاتف يطلقه قبل أن يلتقط الصفحة
     const back = () => { document.title = old; document.body.classList.remove("lr-on"); ["pointerdown", "keydown"].forEach(t => removeEventListener(t, back, true)); };
