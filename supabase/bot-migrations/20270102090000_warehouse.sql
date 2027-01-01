@@ -63,7 +63,7 @@ end $$;
 create function public.cc_count_save(p_day date, p_weight numeric, p_note text, p_by_id uuid, p_by text, p_role text) returns jsonb language plpgsql set search_path = '' as $$
 declare t date := (now() at time zone 'Asia/Kuwait')::date; e numeric;
 begin
-  if p_role is distinct from 'manager' then raise exception 'الجرد للمدير فقط'; end if;
+  if p_role is null or p_role not in ('manager', 'call_center') then raise exception 'الجرد للمدير والكول سنتر فقط'; end if;
   perform pg_advisory_xact_lock(hashtext('cc_stock'));
   if p_day is null or p_day > t or p_day < t - 60 then raise exception 'اختر يوم الجرد، ولا يكون بعد اليوم'; end if;
   if p_weight is null or p_weight < 0 or p_weight > 99999 or p_weight <> round(p_weight, 2) then raise exception 'اكتب وزن المخزن بالكيلو'; end if;

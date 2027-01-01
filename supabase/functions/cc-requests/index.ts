@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
         }, db);
       }
       if (b?.action === "count" || b?.action === "ship_at") {
-        if (role !== "manager") return reply({ message: "للمدير فقط" }, 403);
+        if (b.action === "ship_at" && role !== "manager") return reply({ message: "حد الشحن للمدير فقط" }, 403);
         const weight = dec(b.weight);
         if (weight === null) return reply({ message: "اكتب الوزن أرقاماً فقط" }, 400);
         if (b.action === "ship_at") return await rpc("cc_ship_at_save", { p_kg: weight, p_by: me.full_name || role, p_role: role }, db);
