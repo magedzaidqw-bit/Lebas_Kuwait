@@ -74,6 +74,7 @@ Deno.serve(async (req: Request) => {
     const view = req.method === "GET" ? params.get("view") : null;
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "supply") return await rpc("cc_supplies", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
+    if (view === "stock") return await rpc("cc_stock", {}, db);
     if (view === "report" && role !== "manager") return reply({ message: "التقرير للمدير فقط" }, 403);
     if (view === "report") return await rpc("cc_report", { p_from: day(params.get("from")), p_to: day(params.get("to")) }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
@@ -119,6 +120,22 @@ Deno.serve(async (req: Request) => {
           p_id: id, p_supplier: String(b.supplier ?? "").slice(0, 80), p_day: day(b.day), p_weight: weight, p_value: value, p_note: b.note ? String(b.note).slice(0, 300) : null,
           p_void: gone, p_force: b.force === true, p_by_id: me.id, p_by: me.full_name || role, p_role: role,
         }, db);
+      }
+      if (b?.action === "ship") {
+        const id = b.id == null ? null : num(b.id), gone = b.void === true, weight = dec(b.weight);
+        if ((b.id != null || gone) && id === null) return reply({ message: "رقم غير صالح" }, 400);
+        if (!gone && weight === null) return reply({ message: "اكتب الوزن أرقاماً فقط" }, 400);
+        return await rpc("cc_ship_save", {
+          p_id: id, p_day: day(b.day), p_weight: weight, p_note: b.note ? String(b.note).slice(0, 300) : null,
+          p_void: gone, p_force: b.force === true, p_by_id: me.id, p_by: me.full_name || role, p_role: role,
+        }, db);
+      }
+      if (b?.action === "count" || b?.action === "ship_at") {
+        if (role !== "manager") return reply({ message: "للمدير فقط" }, 403);
+        const weight = dec(b.weight);
+        if (weight === null) return reply({ message: "اكتب الوزن أرقاماً فقط" }, 400);
+        if (b.action === "ship_at") return await rpc("cc_ship_at_save", { p_kg: weight, p_by: me.full_name || role, p_role: role }, db);
+        return await rpc("cc_count_save", { p_day: day(b.day), p_weight: weight, p_note: b.note ? String(b.note).slice(0, 300) : null, p_by_id: me.id, p_by: me.full_name || role, p_role: role }, db);
       }
       if (b?.action === "add") {
         return await rpc("cc_add_request", {

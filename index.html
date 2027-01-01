@@ -137,6 +137,7 @@
   .hint-inline { font-size: 12px; color: var(--ink-soft); }
   .bot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
   .bot-head h2 { margin: 0; } .bot-head h2, .bot-head h3 { flex: 1; min-width: 180px; }
+  .stock-note { background: var(--amber-bg); color: var(--amber-ink); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 12px; }
   .bot-warn { background: var(--amber-bg); color: var(--amber-ink); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 12px; }
   .trend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: var(--paper-soft); font-size: 13px; }
   .trend b { font-size: 15px; } .trend.up { background: #E3EDDC; } .trend.up b { color: var(--green-deep); }
@@ -1242,7 +1243,8 @@ async function renderTreasury(el) {
 // ---------- طلبات بوت لباس: الأعداد اليومية (المدير والكول سنتر) ----------
 async function loadBotDays(force) {
   if (!force && state.botDays && Date.now() - state.botDaysAt < 60000) return;
-  const from = addDays(todayStr(), -119), [{ data, error }, sup] = await Promise.all([botRequests(`view=days&from=${from}`), botRequests(`view=supply&from=${from}`)]);
+  const from = addDays(todayStr(), -119), [{ data, error }, sup, stk] = await Promise.all([botRequests(`view=days&from=${from}`), botRequests(`view=supply&from=${from}`), botRequests('view=stock')]);
+  if (Array.isArray(stk.data?.ships)) state.stock = stk.data;
   if (Array.isArray(sup.data?.days)) state.supply = sup.data;
   state.botDaysError = error || (data && Array.isArray(data.days) ? null : { message: 'ردّ غير متوقع من الخادم' });
   if (!state.botDaysError) { [...(data.work || []), ...(data.agent_work || [])].forEach(x => x.all = x.due + x.postponed); state.botDays = data; state.botDaysAt = Date.now(); }
@@ -1436,7 +1438,7 @@ const weightNote = r => r.status === DONE && r.weight_kg != null ? `${fmtKg(r.we
 // ما يصل بالوزن من مورد، لا من طلب عميل. تُعرض وحدها، فلا تختلط بسعر الكيلو من البيوت
 const supIn = (a, z) => Object.values((state.supply?.days || []).filter(x => x.d >= a && x.d <= z).reduce((o, x) => { const s = o[x.supplier] ||= { name: x.supplier, n: 0, kg: 0, paid: 0, priced: 0, unpriced: 0 }; s.n += x.n; s.kg += Number(x.kg); s.paid += Number(x.paid); s.priced += Number(x.priced_kg); s.unpriced += x.unpriced; return o; }, {})).sort((a, b) => b.kg - a.kg);
 const supAll = L => ({ kg: L.reduce((a, x) => a + x.kg, 0) });
-const supText = L => `${fmtKg(supAll(L).kg)} كغم. ${L.map(x => `${x.name}: ${fmtKg(x.kg)} كغم${x.priced ? `، ${x.unpriced ? `دُوّنت قيمة ${fmtKg(x.priced)} منها: ` : ''}${fmtKWD(x.paid)} (${perKg({ kg: x.priced, paid: x.paid })})` : ''}`).join('. ')}.`;
+const supText = L => `${fmtKg(supAll(L).kg)} كغم. ${L.map(x => `${x.name}: ${fmtKg(x.kg)} كغم${x.priced && !x.paid ? '، تبرع' : x.priced ? `، ${x.unpriced ? `دُوّنت قيمة ${fmtKg(x.priced)} منها: ` : ''}${fmtKWD(x.paid)} (${perKg({ kg: x.priced, paid: x.paid })})` : ''}`).join('. ')}.`;
 function openSupply(row) {
   const today = todayStr(), names = [...state.supply.suppliers], NEW = '+', pick = row?.supplier || (names.length ? '' : NEW);
   const m = openModal(row ? 'تصحيح التوريد' : 'توريد من مورد', `<form novalidate><div class="add-f">
@@ -1445,13 +1447,14 @@ function openSupply(row) {
     <div class="wide" data-new><label for="sp-name">اسم المورد الجديد</label><input id="sp-name" maxlength="60" autocomplete="off" /></div>
     <div><label for="sp-kg">الوزن (كغم)</label><input id="sp-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${row?.weight_kg ?? ''}" /></div>
     <div><label for="sp-kd">القيمة كلها (د.ك)</label><input id="sp-kd" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" placeholder="اختيارية" value="${row?.value_kwd ?? ''}" /></div>
+    <div class="wide"><label style="display:flex; gap:8px; align-items:center; font-weight:600;"><input type="checkbox" id="sp-gift" style="width:auto;" ${row && Number(row.value_kwd) === 0 && row.value_kwd != null ? 'checked' : ''} />تبرع، بلا مقابل</label></div>
     <div class="wide"><label for="sp-note">ملاحظة</label><input id="sp-note" maxlength="300" placeholder="اختيارية" value="${esc(row?.note || '')}" /></div></div>
     <p id="sp-rate" class="hint-inline" aria-live="polite" style="margin:10px 0 0; min-height:1.6em;"></p><p class="m-err" role="alert"></p>
     <div class="modal-actions" style="flex-wrap:wrap;"><button class="btn" type="submit" style="flex:2;">حفظ</button>${row ? '<button class="btn ghost" type="button" data-void style="flex:1; color:var(--red-ink);">ألغِ التوريد</button>' : ''}<button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>
-    ${!row && state.supply.rows.length ? `<h3 style="margin:18px 0 4px;">آخر التوريدات</h3><div style="max-height:230px; overflow:auto;">${state.supply.rows.map((x, i) => `<div class="row-item"><div><div class="name">${esc(x.supplier)}</div><div class="sub">${fmtDay(x.day)}، ${fmtKg(x.weight_kg)} كغم${x.value_kwd == null ? '' : `، ${fmtKWD(x.value_kwd)} (${perKg({ kg: x.weight_kg, paid: x.value_kwd })})`}${x.note ? `، ${esc(x.note)}` : ''}</div></div><button class="btn ghost" data-fix="${i}" style="padding:6px 11px; font-size:12px;">صحّح</button></div>`).join('')}</div>` : ''}`);
+    ${!row && state.supply.rows.length ? `<h3 style="margin:18px 0 4px;">آخر التوريدات</h3><div style="max-height:230px; overflow:auto;">${state.supply.rows.map((x, i) => `<div class="row-item"><div><div class="name">${esc(x.supplier)}</div><div class="sub">${fmtDay(x.day)}، ${fmtKg(x.weight_kg)} كغم${x.value_kwd == null ? '' : Number(x.value_kwd) === 0 ? '، تبرع' : `، ${fmtKWD(x.value_kwd)} (${perKg({ kg: x.weight_kg, paid: x.value_kwd })})`}${x.note ? `، ${esc(x.note)}` : ''}</div></div><button class="btn ghost" data-fix="${i}" style="padding:6px 11px; font-size:12px;">صحّح</button></div>`).join('')}</div>` : ''}`);
   const f = m.el.querySelector('form'), q = id => f.querySelector('#sp-' + id), err = f.querySelector('.m-err'), ok = f.querySelector('[type=submit]'), vb = f.querySelector('[data-void]'); let force = false, sure = false;
-  const show = () => { const a = decIn(q('kg').value), b = decIn(q('kd').value); f.querySelector('[data-new]').hidden = q('who').value !== NEW; q('rate').textContent = a && b !== null ? `يعني ${perKg({ kg: a, paid: b })}. تأكد أنه السعر الصحيح.` : ''; err.textContent = ''; force = sure = false; ok.textContent = 'حفظ'; if (vb) vb.textContent = 'ألغِ التوريد'; };
-  f.oninput = show; q('who').onchange = () => { show(); if (q('who').value === NEW) q('name').focus(); }; show();
+  const show = () => { if (q('gift').checked) q('kd').value = '0'; q('kd').disabled = q('gift').checked; const a = decIn(q('kg').value), b = q('gift').checked ? null : decIn(q('kd').value); f.querySelector('[data-new]').hidden = q('who').value !== NEW; q('rate').textContent = a && b !== null ? `يعني ${perKg({ kg: a, paid: b })}. تأكد أنه السعر الصحيح.` : ''; err.textContent = ''; force = sure = false; ok.textContent = 'حفظ'; if (vb) vb.textContent = 'ألغِ التوريد'; };
+  f.oninput = show; q('gift').onchange = () => { if (!q('gift').checked) q('kd').value = ''; show(); }; q('who').onchange = () => { show(); if (q('who').value === NEW) q('name').focus(); }; show();
   const send = async (body, done) => {
     f.querySelectorAll('.btn').forEach(b => b.disabled = true); const { data, error } = await botRequests('', 'POST', { action: 'supply', ...body }); f.querySelectorAll('.btn').forEach(b => b.disabled = false);
     if (error) { err.textContent = error.message; return; }
@@ -1469,6 +1472,84 @@ function openSupply(row) {
   };
   if (vb) vb.onclick = () => { if (!sure) { sure = true; vb.textContent = 'اضغط مرة أخرى للتأكيد'; return; } send({ id: row.supply_id, void: true }, 'أُلغي التوريد'); };
   m.el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { m.close(); openSupply(state.supply.rows[+b.dataset.fix]); });
+}
+// ---------- المخزن ----------
+// الرصيد = آخر جرد + ما دخل بعده (من الناس والموردين والتبرع) - ما شُحن إلى دبي. بلا جرد لا يُعرض رقم
+const tons = kg => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(kg / 1000)} طن`;
+const stockAgain = () => { state.botDaysAt = 0; return document.getElementById('work-stats') ? renderBotStats(true) : loadCcTiles(true); };
+function stockHtml() {
+  const S = state.stock; if (!S) return '';
+  const n = S.now, mgr = state.profile?.role === 'manager', at = Number(S.ship_at) || 0, sm = 'padding:7px 12px; font-size:12px;';
+  const head = `<div class="bot-head"><h2>📦 المخزن</h2><span class="hint-inline">${n ? `محسوب من جرد ${fmtDay(n.day)}` : ''}</span><button class="btn ghost" data-stock="ship" style="${sm}">+ شحنة إلى دبي</button>${mgr ? `<button class="btn" data-stock="count" style="${sm}">جرد المخزن</button>` : ''}</div>`;
+  const ships = S.ships.length ? `<details><summary>آخر الشحنات إلى دبي</summary>${S.ships.map((x, i) => `<div class="row-item"><div><div class="name">${fmtKg(x.weight_kg)} كغم</div><div class="sub">${fmtDay(x.day)}${x.note ? `، ${esc(x.note)}` : ''}، سجّلها ${esc(x.by_name)}</div></div><button class="btn ghost" data-ship-fix="${i}" style="padding:6px 11px; font-size:12px;">صحّح</button></div>`).join('')}</details>` : '';
+  if (!n) return `<section class="card" id="stock-card" aria-label="المخزن">${head}<p class="stock-note" style="margin:0;">لا رصيد بعد. ${mgr ? 'زِن المخزن مرة واحدة ثم اضغط «جرد المخزن» ليبدأ الحساب.' : 'يبدأ الحساب بعد أول جرد يسجّله المدير.'}</p>${ships}</section>`;
+  const bal = Number(n.balance), inn = Number(n.buy) + Number(n.supply) + Number(n.gift), full = at && bal >= at;
+  const counts = `<details><summary>الجرد السابق</summary><table><thead><tr><th>اليوم</th><th>الوزن الفعلي</th><th>المسجَّل قبله</th><th>الفرق</th></tr></thead><tbody>${S.counts.map(c => { const d = c.expected_kg == null ? null : Number(c.weight_kg) - Number(c.expected_kg); return `<tr><td>${fmtDay(c.day)}</td><td>${fmtKg(c.weight_kg)}</td><td>${d === null ? 'أول جرد' : fmtKg(c.expected_kg)}</td><td>${d === null ? '' : `<b style="${d ? 'color:var(--red-ink);' : ''}" dir="ltr">${d > 0 ? '+' : ''}${fmtKg(d)}</b>`}</td></tr>`; }).join('')}</tbody></table></details>`;
+  return `<section class="card" id="stock-card" aria-label="المخزن">${head}
+    <div class="stat-row" style="margin-bottom:14px;">
+      <div class="stat"><div class="label">في المخزن الآن</div><div class="value" id="stock-now"><span dir="ltr">${fmtKg(bal)}</span> <small style="font-size:.5em;">كغم</small></div><div class="sub">${tons(bal)}</div></div>
+      <div class="stat"><div class="label">دخل منذ الجرد</div><div class="value">${fmtKg(inn)} <small style="font-size:.5em;">كغم</small></div><div class="sub">من الناس ${fmtKg(n.buy)}، موردون ${fmtKg(n.supply)}${Number(n.gift) ? `، تبرع ${fmtKg(n.gift)}` : ''}</div></div>
+      <div class="stat"><div class="label">خرج إلى دبي</div><div class="value">${fmtKg(n.out)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${n.ships ? `${fmtN(n.ships)} شحنة منذ الجرد` : 'لا شحنة منذ الجرد'}</div></div>
+      <div class="stat"><div class="label">آخر جرد</div><div class="value">${fmtKg(n.base)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtDay(n.day)}، ${esc(n.by)}</div></div></div>
+    ${at ? `<div class="work-bar" aria-hidden="true"><i class="${full ? 'cancelled' : 'done'}" style="flex:${Math.max(Math.min(bal, at), 0)}"></i><i style="flex:${Math.max(at - bal, 0)}; background:#E4DFCF;"></i></div>
+    <p class="hint-inline" style="margin:0 0 12px;">${full ? '' : `باقي ${fmtKg(at - Math.max(bal, 0))} كغم حتى حد الشحن (${tons(at)}).`}${mgr ? ' <button class="cc-miss" data-stock="at" style="color:inherit; font-weight:600;">غيّر الحد</button>' : ''}</p>` : ''}
+    ${full ? `<p class="stock-note" id="stock-full"><b>بلغ المخزن حد الشحن (${tons(at)}).</b> حان طلب سيارة دبي.</p>` : ''}
+    ${n.missing ? `<p class="stock-note" id="stock-miss">${fmtN(n.missing)} طلباً منفّذاً بلا وزن منذ الجرد، فالرصيد أقل من الحقيقي.</p>` : ''}
+    ${bal < 0 ? '<p class="stock-note">الرصيد تحت الصفر: خرج أكثر مما سُجّل دخوله. راجع الأوزان أو سجّل جرداً جديداً.</p>' : ''}
+    ${ships}${counts}</section>`;
+}
+function bindStock() {
+  document.querySelectorAll('[data-stock]').forEach(b => b.onclick = () => ({ ship: openShip, count: openCount, at: openShipAt })[b.dataset.stock]());
+  document.querySelectorAll('[data-ship-fix]').forEach(b => b.onclick = () => openShip(state.stock.ships[+b.dataset.shipFix]));
+}
+// نافذة واحدة للشحنة والجرد وحد الشحن: حقول قليلة، وحفظ واحد
+function stockForm(title, fields, extra, onSend) {
+  const m = openModal(title, `<form novalidate><div class="add-f">${fields}</div><p class="hint-inline" data-hint aria-live="polite" style="margin:10px 0 0; min-height:1.6em;"></p><p class="m-err" role="alert"></p>
+    <div class="modal-actions" style="flex-wrap:wrap;"><button class="btn" type="submit" style="flex:2;">حفظ</button>${extra || ''}<button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
+  const f = m.el.querySelector('form'), err = f.querySelector('.m-err');
+  const send = async (body, done) => {
+    f.querySelectorAll('.btn').forEach(b => b.disabled = true); const { data, error } = await botRequests('', 'POST', body); f.querySelectorAll('.btn').forEach(b => b.disabled = false);
+    if (error) { err.textContent = error.message; return null; }
+    if (data.duplicate) return data;
+    m.close(); toast(typeof done === 'function' ? done(data) : done); stockAgain(); return data;
+  };
+  f.onsubmit = e => { e.preventDefault(); err.textContent = ''; onSend(f, err, send); };
+  return { m, f, err, send };
+}
+const kgIn = (f, id, err, zero) => { const a = decIn(f.querySelector(id).value); if (a === null || (!a && !zero) || !/^\d+(\.\d{1,2})?$/.test(String(a))) { err.textContent = 'اكتب الوزن بالكيلو، مثل 12000'; f.querySelector(id).focus(); return null; } return a; };
+function openShip(row) {
+  const today = todayStr(), bal = state.stock?.now ? Number(state.stock.now.balance) : null; let force = false, sure = false;
+  const { f, err, send } = stockForm(row ? 'تصحيح الشحنة' : 'شحنة إلى دبي', `
+    <div><label for="sh-day">يوم الشحن</label><input type="date" id="sh-day" max="${today}" value="${row?.day || today}" /></div>
+    <div><label for="sh-kg">الوزن (كغم)</label><input id="sh-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${row?.weight_kg ?? ''}" /></div>
+    <div class="wide"><label for="sh-note">رقم السيارة أو ملاحظة</label><input id="sh-note" maxlength="300" placeholder="اختيارية" value="${esc(row?.note || '')}" /></div>`,
+    row ? '<button class="btn ghost" type="button" data-void style="flex:1; color:var(--red-ink);">ألغِ الشحنة</button>' : '',
+    async (f, err, send) => {
+      const a = kgIn(f, '#sh-kg', err); if (a === null) return;
+      if (!f.querySelector('#sh-day').value) { err.textContent = 'اختر يوم الشحن'; return; }
+      const d = await send({ action: 'ship', id: row?.ship_id, day: f.querySelector('#sh-day').value, weight: a, note: f.querySelector('#sh-note').value, force }, row ? 'صُحّحت الشحنة' : `سُجّلت شحنة ${fmtKg(a)} كغم إلى دبي`);
+      if (d?.duplicate) { force = true; err.textContent = 'سُجّلت شحنة بالوزن نفسه في هذا اليوم. إن كانت شحنة أخرى فأضفها.'; f.querySelector('[type=submit]').textContent = 'أضفها رغم ذلك'; }
+    });
+  const hint = f.querySelector('[data-hint]');
+  f.oninput = () => { const a = decIn(f.querySelector('#sh-kg').value); err.textContent = ''; force = false; f.querySelector('[type=submit]').textContent = 'حفظ'; hint.textContent = !row && a && bal !== null ? `يبقى في المخزن بعدها ${fmtKg(bal - a)} كغم.` : ''; };
+  const vb = f.querySelector('[data-void]'); if (vb) vb.onclick = () => { if (!sure) { sure = true; vb.textContent = 'اضغط مرة أخرى للتأكيد'; return; } send({ action: 'ship', id: row.ship_id, void: true }, 'أُلغيت الشحنة'); };
+}
+function openCount() {
+  const today = todayStr(), n = state.stock?.now;
+  const { f } = stockForm('جرد المخزن', `
+    <div><label for="ct-day">يوم الجرد</label><input type="date" id="ct-day" max="${today}" value="${today}" /></div>
+    <div><label for="ct-kg">وزن المخزن الفعلي (كغم)</label><input id="ct-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" /></div>
+    <div class="wide"><label for="ct-note">ملاحظة</label><input id="ct-note" maxlength="300" placeholder="اختيارية، مثل: وزن تقديري" /></div>`, '',
+    (f, err, send) => {
+      const a = kgIn(f, '#ct-kg', err, true); if (a === null) return;
+      if (!f.querySelector('#ct-day').value) { err.textContent = 'اختر يوم الجرد'; return; }
+      send({ action: 'count', day: f.querySelector('#ct-day').value, weight: a, note: f.querySelector('#ct-note').value }, d => d.expected == null ? `سُجّل أول جرد: ${fmtKg(a)} كغم. يبدأ الحساب منه.` : `سُجّل الجرد: ${fmtKg(a)} كغم. الفرق عن المسجَّل ${fmtKg(a - Number(d.expected))} كغم.`);
+    });
+  f.querySelector('[data-hint]').textContent = n ? `لباس يحسب الآن ${fmtKg(n.balance)} كغم. الجرد يُحسب نهاية يومه، ويبدأ الحساب بعده من وزنه.` : 'أول جرد يبدأ منه الحساب. الجرد يُحسب نهاية يومه.';
+}
+function openShipAt() {
+  stockForm('حد الشحن', `<div class="wide"><label for="sa-kg">يُطلب الشحن إلى دبي عند (كغم)</label><input id="sa-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${state.stock?.ship_at ?? ''}" /></div>`, '',
+    (f, err, send) => { const a = kgIn(f, '#sa-kg', err); if (a !== null) send({ action: 'ship_at', weight: a }, `حد الشحن الآن ${tons(a)}`); });
 }
 function openDone(r) {
   const done = r.status === DONE, m = openModal(done ? (r.weight_kg == null ? 'الوزن والمبلغ' : 'تصحيح الوزن والمبلغ') : 'تم التنفيذ', `<form novalidate>
@@ -1582,7 +1663,7 @@ function workRange() { const today = kuwaitDay(state.botDays.now), from = addDay
 function renderWork() {
   const box = document.getElementById('work-stats'), B = state.botDays; if (!box || !B?.work) return;
   const today = kuwaitDay(B.now), L = workRange(), t = workSum(L.filter(x => x.d === today)), all = workSum(L), bt = buyIn(B, today, today), ba = L.length ? buyIn(B, L[0].d, today) : null;
-  box.innerHTML = `<section class="card" aria-label="تنفيذ الطلبات"><div class="bot-head"><h2>✅ تنفيذ طلبات اليوم</h2><span class="hint-inline">${longDay(today)}</span>
+  box.innerHTML = `${stockHtml()}<section class="card" aria-label="تنفيذ الطلبات"><div class="bot-head"><h2>✅ تنفيذ طلبات اليوم</h2><span class="hint-inline">${longDay(today)}</span>
       <button class="btn ghost" id="work-set" style="padding:7px 12px; font-size:12px;">يوم العمل</button><button class="btn" id="work-print" style="padding:8px 14px; font-size:12px;">🖨 طباعة التقرير</button></div>
     <div class="stat-row" style="margin-bottom:14px;">
       <div class="stat"><div class="label">نسبة التنفيذ</div><div class="value">${pct(t.done, t.all)}</div><div class="sub">${fmtN(t.done)} من ${fmtN(t.all)}، كل طلبات اليوم</div></div>
@@ -1597,7 +1678,7 @@ function renderWork() {
     ${B.tracking ? '' : '<p class="bot-warn" style="margin:0 0 12px;">لم تسجّل الكول سنتر أي حالة بعد. يبدأ العد من أول يوم تُسجّل فيه.</p>'}
     <details ${B.tracking ? 'open' : ''}><summary>يوماً بيوم، منذ ${fmtDay(B.start, { day: 'numeric', month: 'long' })}</summary><div style="max-height:340px; overflow:auto;"><table><thead><tr><th>اليوم</th><th>الطلبات</th><th>منفّذ</th><th>النسبة</th><th>ملغي</th><th>مرفوض</th><th>لم يُحسم</th><th>مؤجل</th></tr></thead><tbody>${[...L].reverse().map(x => `<tr><td>${fmtDay(x.d)}</td><td>${x.all}</td><td>${x.done}</td><td><b>${pct(x.done, x.all)}</b></td><td>${x.cancelled}</td><td>${x.rejected}</td><td>${x.open}</td><td>${x.postponed}</td></tr>`).join('')}</tbody></table></div></details>
     ${all.bulk ? `<p class="hint-inline" style="margin:12px 0 0;">${fmtN(all.bulk)} من ${fmtN(all.done)} منفّذاً سُجّلت بحسم اليوم دفعة واحدة، لا طلباً بطلب.</p>` : ''}</section>${whyHtml(B, L, all)}`;
-  document.getElementById('work-set').onclick = openWorkSettings;
+  bindStock(); document.getElementById('work-set').onclick = openWorkSettings;
   document.getElementById('work-print').onclick = printWork;
 }
 const tally = (rows, key) => Object.entries(rows.reduce((o, x) => { const k = key(x); o[k] = (o[k] || 0) + x.n; return o; }, {})).sort((a, b) => b[1] - a[1]);
@@ -1847,7 +1928,7 @@ async function loadCcTiles(force) {
     <div class="stat"><div class="label">لم يُحسم اليوم</div><div class="value">${fmtN(w.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
     <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div>
     <div class="stat"><div class="label">ملغي أو مرفوض اليوم</div><div class="value">${fmtN(w.cancelled + w.rejected)}</div><div class="sub">ألغى العميل ${fmtN(w.cancelled)}، ورفض المندوب ${fmtN(w.rejected)}</div></div>
-    ${buy ? `<div class="stat"><div class="label">مشتريات اليوم</div><div class="value">${fmtKg(buy.kg)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtKWD(buy.paid)}${miss ? `. <button class="cc-miss" id="cc-miss">ينقص الوزن: ${fmtN(miss)}</button>` : ''}${sup.kg ? `<br>ومن الموردين ${fmtKg(sup.kg)} كغم` : ''}</div></div>` : ''}</div>`;
+    ${buy ? `<div class="stat"><div class="label">مشتريات اليوم</div><div class="value">${fmtKg(buy.kg)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtKWD(buy.paid)}${miss ? `. <button class="cc-miss" id="cc-miss">ينقص الوزن: ${fmtN(miss)}</button>` : ''}${sup.kg ? `<br>ومن الموردين ${fmtKg(sup.kg)} كغم` : ''}</div></div>` : ''}</div>${stockHtml()}`; bindStock();
   const supBtn = document.getElementById('cc-supply'); if (supBtn) supBtn.hidden = !state.supply;
   const ms = document.getElementById('cc-miss'); if (ms) ms.onclick = () => {
     ['cc-q', 'cc-gov', 'cc-agent', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).value = ''); const s = document.getElementById('cc-state'); s.value = NO_WEIGHT; s.onchange(); document.querySelector('.cc-filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
