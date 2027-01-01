@@ -51,6 +51,8 @@ const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2
 const day = (v: unknown) => (isDay(v) ? v : null);
 const num = (v: unknown) => (/^\d{1,15}$/.test(String(v ?? "")) ? Number(v) : null);
 
+const dec = (v: unknown) => { const s = latin(String(v ?? "")).replace("٫", ".").trim(); return /^\d{1,5}(\.\d{1,3})?$/.test(s) ? Number(s) : null; };
+
 // كل الحساب والكتابة في دوال القاعدة. رسائلها المكتوبة للمستخدم (P0001) تصل كما هي، وما عداها يُسجَّل ولا يُعرض
 async function rpc(name: string, args: unknown, db: Record<string, string>) {
   const r = await dbFetch(`${DB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { ...db, "Content-Type": "application/json" }, body: JSON.stringify(args) });
@@ -101,6 +103,11 @@ Deno.serve(async (req: Request) => {
           p_reason: b.reason ? String(b.reason).slice(0, 120) : null, p_to: day(b.to), p_by_id: me.id, p_by: me.full_name || role, p_role: role,
           p_note: b.note ? String(b.note).slice(0, 300) : null,
         }, db);
+      }
+      if (b?.action === "weight") {
+        const id = num(b.id), weight = dec(b.weight), paid = dec(b.paid);
+        if (id === null || weight === null || paid === null) return reply({ message: "اكتب الوزن والمبلغ أرقاماً فقط" }, 400);
+        return await rpc("cc_weight_save", { p_id: id, p_weight: weight, p_paid: paid, p_by_id: me.id, p_by: me.full_name || role, p_role: role }, db);
       }
       if (b?.action === "add") {
         return await rpc("cc_add_request", {
