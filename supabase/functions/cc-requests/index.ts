@@ -73,6 +73,7 @@ Deno.serve(async (req: Request) => {
 
     const view = req.method === "GET" ? params.get("view") : null;
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
+    if (view === "supply") return await rpc("cc_supplies", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "report" && role !== "manager") return reply({ message: "التقرير للمدير فقط" }, 403);
     if (view === "report") return await rpc("cc_report", { p_from: day(params.get("from")), p_to: day(params.get("to")) }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);
@@ -108,6 +109,16 @@ Deno.serve(async (req: Request) => {
         const id = num(b.id), weight = dec(b.weight), paid = dec(b.paid);
         if (id === null || weight === null || paid === null) return reply({ message: "اكتب الوزن والمبلغ أرقاماً فقط" }, 400);
         return await rpc("cc_weight_save", { p_id: id, p_weight: weight, p_paid: paid, p_by_id: me.id, p_by: me.full_name || role, p_role: role }, db);
+      }
+      if (b?.action === "supply") {
+        const id = b.id == null ? null : num(b.id), gone = b.void === true, weight = dec(b.weight), blank = String(b.value ?? "").trim() === "", value = blank ? null : dec(b.value);
+        if (b.id != null && id === null) return reply({ message: "رقم غير صالح" }, 400);
+        if (gone && id === null) return reply({ message: "رقم غير صالح" }, 400);
+        if (!gone && (weight === null || (!blank && value === null))) return reply({ message: "اكتب الوزن والقيمة أرقاماً فقط" }, 400);
+        return await rpc("cc_supply_save", {
+          p_id: id, p_supplier: String(b.supplier ?? "").slice(0, 80), p_day: day(b.day), p_weight: weight, p_value: value, p_note: b.note ? String(b.note).slice(0, 300) : null,
+          p_void: gone, p_force: b.force === true, p_by_id: me.id, p_by: me.full_name || role, p_role: role,
+        }, db);
       }
       if (b?.action === "add") {
         return await rpc("cc_add_request", {

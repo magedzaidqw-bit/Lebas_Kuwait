@@ -158,7 +158,7 @@
   .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } .rp-two .card { min-width: 0; } @media (max-width: 760px) { .rp-two { grid-template-columns: 1fr; } }
   #rp-pick [aria-pressed=true] { background: var(--green); color: #fff; border-color: var(--green); } .rp-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; } .rp-dates label { margin: 0; } .rp-dates input { width: auto; }
   .rp-table summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green-deep); padding: 10px 0; }
-  .add-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .add-f .wide { grid-column: 1 / -1; }
+  .add-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .add-f .wide { grid-column: 1 / -1; } .cc-sel[hidden], #cc-supply[hidden] { display: none; }
   #bot-table { margin-top: 16px; } #bot-table summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green-deep); padding: 8px 0; }
   .ops > summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 14px 18px; margin-bottom: 14px; background: var(--paper-soft); border: 1px solid var(--stitch); border-radius: 12px; }
   .quick-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 16px; }
@@ -1242,7 +1242,8 @@ async function renderTreasury(el) {
 // ---------- طلبات بوت لباس: الأعداد اليومية (المدير والكول سنتر) ----------
 async function loadBotDays(force) {
   if (!force && state.botDays && Date.now() - state.botDaysAt < 60000) return;
-  const { data, error } = await botRequests(`view=days&from=${addDays(todayStr(), -119)}`);
+  const from = addDays(todayStr(), -119), [{ data, error }, sup] = await Promise.all([botRequests(`view=days&from=${from}`), botRequests(`view=supply&from=${from}`)]);
+  if (Array.isArray(sup.data?.days)) state.supply = sup.data;
   state.botDaysError = error || (data && Array.isArray(data.days) ? null : { message: 'ردّ غير متوقع من الخادم' });
   if (!state.botDaysError) { [...(data.work || []), ...(data.agent_work || [])].forEach(x => x.all = x.due + x.postponed); state.botDays = data; state.botDaysAt = Date.now(); }
 }
@@ -1431,6 +1432,44 @@ const buySum = L => L.reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + Number(x.kg),
 const buyIn = (B, a, z) => B.buy && buySum(B.buy.filter(x => x.d >= a && x.d <= z));
 const perKg = b => b.kg ? `${fmtN(Math.round(b.paid / b.kg * 1000))} فلس للكيلو` : '';
 const weightNote = r => r.status === DONE && r.weight_kg != null ? `${fmtKg(r.weight_kg)} كغم، ${fmtKWD(r.paid_kwd)}` : '';
+// ---------- توريدات الموردين ----------
+// ما يصل بالوزن من مورد، لا من طلب عميل. تُعرض وحدها، فلا تختلط بسعر الكيلو من البيوت
+const supIn = (a, z) => Object.values((state.supply?.days || []).filter(x => x.d >= a && x.d <= z).reduce((o, x) => { const s = o[x.supplier] ||= { name: x.supplier, n: 0, kg: 0, paid: 0, priced: 0, unpriced: 0 }; s.n += x.n; s.kg += Number(x.kg); s.paid += Number(x.paid); s.priced += Number(x.priced_kg); s.unpriced += x.unpriced; return o; }, {})).sort((a, b) => b.kg - a.kg);
+const supAll = L => ({ kg: L.reduce((a, x) => a + x.kg, 0) });
+const supText = L => `${fmtKg(supAll(L).kg)} كغم. ${L.map(x => `${x.name}: ${fmtKg(x.kg)} كغم${x.priced ? `، ${x.unpriced ? `دُوّنت قيمة ${fmtKg(x.priced)} منها: ` : ''}${fmtKWD(x.paid)} (${perKg({ kg: x.priced, paid: x.paid })})` : ''}`).join('. ')}.`;
+function openSupply(row) {
+  const today = todayStr(), names = [...state.supply.suppliers], NEW = '+', pick = row?.supplier || (names.length ? '' : NEW);
+  const m = openModal(row ? 'تصحيح التوريد' : 'توريد من مورد', `<form novalidate><div class="add-f">
+    <div><label for="sp-who">المورد</label><select id="sp-who">${pick ? '' : '<option value="">اختر</option>'}${names.map(x => `<option ${x === pick ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="${NEW}">+ مورد جديد</option></select></div>
+    <div><label for="sp-day">يوم التوريد</label><input type="date" id="sp-day" max="${today}" value="${row?.day || today}" /></div>
+    <div class="wide" data-new><label for="sp-name">اسم المورد الجديد</label><input id="sp-name" maxlength="60" autocomplete="off" /></div>
+    <div><label for="sp-kg">الوزن (كغم)</label><input id="sp-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${row?.weight_kg ?? ''}" /></div>
+    <div><label for="sp-kd">القيمة كلها (د.ك)</label><input id="sp-kd" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" placeholder="اختيارية" value="${row?.value_kwd ?? ''}" /></div>
+    <div class="wide"><label for="sp-note">ملاحظة</label><input id="sp-note" maxlength="300" placeholder="اختيارية" value="${esc(row?.note || '')}" /></div></div>
+    <p id="sp-rate" class="hint-inline" aria-live="polite" style="margin:10px 0 0; min-height:1.6em;"></p><p class="m-err" role="alert"></p>
+    <div class="modal-actions" style="flex-wrap:wrap;"><button class="btn" type="submit" style="flex:2;">حفظ</button>${row ? '<button class="btn ghost" type="button" data-void style="flex:1; color:var(--red-ink);">ألغِ التوريد</button>' : ''}<button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>
+    ${!row && state.supply.rows.length ? `<h3 style="margin:18px 0 4px;">آخر التوريدات</h3><div style="max-height:230px; overflow:auto;">${state.supply.rows.map((x, i) => `<div class="row-item"><div><div class="name">${esc(x.supplier)}</div><div class="sub">${fmtDay(x.day)}، ${fmtKg(x.weight_kg)} كغم${x.value_kwd == null ? '' : `، ${fmtKWD(x.value_kwd)} (${perKg({ kg: x.weight_kg, paid: x.value_kwd })})`}${x.note ? `، ${esc(x.note)}` : ''}</div></div><button class="btn ghost" data-fix="${i}" style="padding:6px 11px; font-size:12px;">صحّح</button></div>`).join('')}</div>` : ''}`);
+  const f = m.el.querySelector('form'), q = id => f.querySelector('#sp-' + id), err = f.querySelector('.m-err'), ok = f.querySelector('[type=submit]'), vb = f.querySelector('[data-void]'); let force = false, sure = false;
+  const show = () => { const a = decIn(q('kg').value), b = decIn(q('kd').value); f.querySelector('[data-new]').hidden = q('who').value !== NEW; q('rate').textContent = a && b !== null ? `يعني ${perKg({ kg: a, paid: b })}. تأكد أنه السعر الصحيح.` : ''; err.textContent = ''; force = sure = false; ok.textContent = 'حفظ'; if (vb) vb.textContent = 'ألغِ التوريد'; };
+  f.oninput = show; q('who').onchange = () => { show(); if (q('who').value === NEW) q('name').focus(); }; show();
+  const send = async (body, done) => {
+    f.querySelectorAll('.btn').forEach(b => b.disabled = true); const { data, error } = await botRequests('', 'POST', { action: 'supply', ...body }); f.querySelectorAll('.btn').forEach(b => b.disabled = false);
+    if (error) { err.textContent = error.message; return; }
+    if (data.duplicate) { force = true; err.textContent = 'سُجّل للمورد نفسه الوزن نفسه في هذا اليوم. إن كان توريداً آخر فأضفه.'; ok.textContent = 'أضفه رغم ذلك'; return; }
+    m.close(); toast(done); loadCcTiles(true);
+  };
+  f.onsubmit = e => {
+    e.preventDefault(); const name = (q('who').value === NEW ? q('name') : q('who')).value.trim(), a = decIn(q('kg').value), kd = q('kd').value.trim();
+    if (!q('who').value) { err.textContent = 'اختر المورد'; q('who').focus(); return; }
+    if (name.length < 2) { err.textContent = 'اكتب اسم المورد'; q('name').focus(); return; }
+    if (!q('day').value) { err.textContent = 'اختر يوم التوريد'; q('day').focus(); return; }
+    if (!a || !/^\d+(\.\d{1,2})?$/.test(String(a))) { err.textContent = 'اكتب الوزن بالكيلو، مثل 250'; q('kg').focus(); return; }
+    if (kd && decIn(kd) === null) { err.textContent = 'اكتب القيمة بالدينار، أو اتركها فارغة'; q('kd').focus(); return; }
+    send({ id: row?.supply_id, supplier: name, day: q('day').value, weight: a, value: kd ? decIn(kd) : '', note: q('note').value, force }, row ? 'صُحّح التوريد' : `سُجّل توريد ${name}: ${fmtKg(a)} كغم`);
+  };
+  if (vb) vb.onclick = () => { if (!sure) { sure = true; vb.textContent = 'اضغط مرة أخرى للتأكيد'; return; } send({ id: row.supply_id, void: true }, 'أُلغي التوريد'); };
+  m.el.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { m.close(); openSupply(state.supply.rows[+b.dataset.fix]); });
+}
 function openDone(r) {
   const done = r.status === DONE, m = openModal(done ? (r.weight_kg == null ? 'الوزن والمبلغ' : 'تصحيح الوزن والمبلغ') : 'تم التنفيذ', `<form novalidate>
     <p class="pp-who"><b dir="ltr">${esc(r.phone || r.reference || '')}</b>، ${esc(r.governorates?.name_ar || 'بلا محافظة')}${r.agents?.name ? `، المندوب ${esc(r.agents.name)}` : ''}</p>
@@ -1552,6 +1591,7 @@ function renderWork() {
       <div class="stat"><div class="label">مؤجل</div><div class="value">${fmtN(t.postponed)}</div><div class="sub">من اليوم إلى موعد آخر</div></div>
       ${bt ? `<div class="stat"><div class="label">مشتريات اليوم</div><div class="value">${fmtKg(bt.kg)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtKWD(bt.paid)}</div></div>` : ''}</div>
     ${ba && (ba.n || ba.missing) ? `<p style="margin:0 0 12px;"><b>آخر ${state.botRange || 30} يوماً:</b> ${fmtKg(ba.kg)} كغم بـ${fmtKWD(ba.paid)}${ba.n ? `، ${perKg(ba)}` : ''}.${ba.missing ? ` <b style="color:var(--red-ink);">${fmtN(ba.missing)} منفّذاً بلا وزن، فالمجموع ناقص.</b>` : ''}</p>` : ''}
+    ${(s => s.length ? `<p id="work-sup" style="margin:0 0 12px;"><b>من الموردين، آخر ${state.botRange || 30} يوماً:</b> ${esc(supText(s))}</p>` : '')(supIn(addDays(today, 1 - (state.botRange || 30)), today))}
     ${t.all ? `<div class="work-bar" aria-hidden="true">${WORK_KEYS.filter(([k]) => t[k]).map(([k]) => `<i class="${k}" style="flex:${t[k]}"></i>`).join('')}</div>` : ''}
     <div class="work-leg">${WORK_KEYS.map(([k, n]) => `<span><i class="${k}"></i>${n} <b>${fmtN(t[k])}</b></span>`).join('')}</div>
     ${B.tracking ? '' : '<p class="bot-warn" style="margin:0 0 12px;">لم تسجّل الكول سنتر أي حالة بعد. يبدأ العد من أول يوم تُسجّل فيه.</p>'}
@@ -1800,14 +1840,15 @@ async function loadCcTiles(force) {
   await loadBotDays(force);
   const box = document.getElementById('cc-tiles');
   if (!box || !state.botDays) return;
-  const B = state.botDays, today = kuwaitDay(B.now), w = workSum(B.work.filter(x => x.d === today)), buy = buyIn(B, today, today), miss = B.buy ? buySum(B.buy).missing : 0;
+  const B = state.botDays, today = kuwaitDay(B.now), w = workSum(B.work.filter(x => x.d === today)), buy = buyIn(B, today, today), miss = B.buy ? buySum(B.buy).missing : 0, sup = supAll(supIn(today, today));
   box.innerHTML = `<div class="stat-row">
     <div class="stat"><div class="label">وارد اليوم</div><div class="value">${fmtN(botSummary(B.days, today).today)}</div><div class="sub">حتى الآن</div></div>
     <div class="stat"><div class="label">طلبات اليوم</div><div class="value">${fmtN(w.all)}</div><div class="sub">نُفّذ ${fmtN(w.done)}، وأُجّل ${fmtN(w.postponed)}</div></div>
     <div class="stat"><div class="label">لم يُحسم اليوم</div><div class="value">${fmtN(w.open)}</div><div class="sub">${B.overdue ? `و${fmtN(B.overdue)} من أيام سابقة` : 'ولا شيء من أيام سابقة'}</div></div>
     <div class="stat"><div class="label">لأيام قادمة</div><div class="value">${fmtN(B.upcoming)}</div><div class="sub">مؤجل أو وصل بعد الدوام</div></div>
     <div class="stat"><div class="label">ملغي أو مرفوض اليوم</div><div class="value">${fmtN(w.cancelled + w.rejected)}</div><div class="sub">ألغى العميل ${fmtN(w.cancelled)}، ورفض المندوب ${fmtN(w.rejected)}</div></div>
-    ${buy ? `<div class="stat"><div class="label">مشتريات اليوم</div><div class="value">${fmtKg(buy.kg)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtKWD(buy.paid)}${miss ? `. <button class="cc-miss" id="cc-miss">ينقص الوزن: ${fmtN(miss)}</button>` : ''}</div></div>` : ''}</div>`;
+    ${buy ? `<div class="stat"><div class="label">مشتريات اليوم</div><div class="value">${fmtKg(buy.kg)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtKWD(buy.paid)}${miss ? `. <button class="cc-miss" id="cc-miss">ينقص الوزن: ${fmtN(miss)}</button>` : ''}${sup.kg ? `<br>ومن الموردين ${fmtKg(sup.kg)} كغم` : ''}</div></div>` : ''}</div>`;
+  const supBtn = document.getElementById('cc-supply'); if (supBtn) supBtn.hidden = !state.supply;
   const ms = document.getElementById('cc-miss'); if (ms) ms.onclick = () => {
     ['cc-q', 'cc-gov', 'cc-agent', 'cc-from', 'cc-to'].forEach(id => document.getElementById(id).value = ''); const s = document.getElementById('cc-state'); s.value = NO_WEIGHT; s.onchange(); document.querySelector('.cc-filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   const ag = document.getElementById('cc-agent');
@@ -1839,7 +1880,7 @@ async function loadCcList(quiet, force) {
   const when = t => { const d = kuwaitDay(t); return `${d === today ? 'اليوم' : d === yesterday ? 'أمس' : fmtDay(d, { day: 'numeric', month: 'long', ...(d.slice(0,4) !== today.slice(0,4) && { year: 'numeric' }) })}، ${fmtClock(t)}`; };
   box.innerHTML = `
     <div class="card">
-      <div class="bot-head"><h2>📋 طلبات لباس شراء</h2><span class="hint-inline" id="cc-total">${fmtN(data.total)} طلباً</span><button class="btn ghost" id="cc-add" style="padding:9px 14px; font-size:13px;">+ إضافة طلب</button><button class="btn" id="cc-day" style="padding:9px 14px; font-size:13px;">✓ حسم طلبات اليوم</button></div>
+      <div class="bot-head"><h2>📋 طلبات لباس شراء</h2><span class="hint-inline" id="cc-total">${fmtN(data.total)} طلباً</span><button class="btn ghost" id="cc-add" style="padding:9px 14px; font-size:13px;">+ إضافة طلب</button><button class="btn ghost" id="cc-supply" ${state.supply ? '' : 'hidden'} style="padding:9px 14px; font-size:13px;">+ توريد من مورد</button><button class="btn" id="cc-day" style="padding:9px 14px; font-size:13px;">✓ حسم طلبات اليوم</button></div>
       ${rows.length === 0 ? `<div class="empty">لا توجد طلبات مطابقة.</div>` : `
       <table class="cc-table"><thead><tr><th class="pick"><input type="checkbox" id="cc-all" aria-label="تحديد كل طلبات الصفحة" /></th><th>وقت الطلب</th><th>المرجع</th><th>هاتف العميل</th><th>المحافظة والعنوان</th><th>الاستلام</th><th>المندوب</th><th>الحالة</th><th><span class="sr">إجراءات</span></th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr>
@@ -1857,6 +1898,7 @@ async function loadCcList(quiet, force) {
     </div>`;
   box.querySelectorAll('[data-cc-details]').forEach(b => b.onclick = () => openRequestDetailsModal(rows[Number(b.dataset.ccDetails)]));
   document.getElementById('cc-add').onclick = openAddModal;
+  document.getElementById('cc-supply').onclick = () => openSupply();
   document.getElementById('cc-day').onclick = () => state.botDays?.work ? openDayModal() : loadCcTiles(true);
   box.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => openPostpone(rows[+b.dataset.pp]));
   box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStatusModal([rows[+b.dataset.st]]));
@@ -2062,7 +2104,7 @@ function printSummary(from, to) {
   const G = S.gov.slice(0, 6), gt = S.gov.reduce((a, x) => a + x[1], 0), wt = tally(inDays(B.why, S.L), () => 1)[0]?.[1] || 0;
   return LebasReport.print({ title: 'ملخص تقرير', sub: `طلبات لباس شراء، ${one ? fmtDay(from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `من ${long(from)} إلى ${long(to)}`}`, by: printedBy(), internal: false,
     meta: to === today ? [['البيانات حتى', `اليوم ${fmtClock(B.now)}`]] : [],
-    body: `<div class="lr-sum"><p class="lr-lead">${esc(summaryLine(S))}</p>${buyLine(buyIn(B, from, to))}
+    body: `<div class="lr-sum"><p class="lr-lead">${esc(summaryLine(S))}</p>${buyLine(buyIn(B, from, to))}${(s => s.length ? `<p class="lr-lead">من الموردين: ${esc(supText(s))}</p>` : '')(supIn(from, to))}
       <div class="lr-cards">${card(one ? 'طلبات اليوم' : 'طلبات المدة', S.all, '#4A4A52', `الوارد الجديد ${fmtN(S.arrived)}`)}${SUM_KEYS.slice(0, 2).map(([k, n, c]) => card(n, S.t[k], c, `${pct(S.t[k], S.all)} من الطلبات`)).join('')}${card('ملغي أو مرفوض', S.t.cancelled + S.t.rejected, '#C8453B', `ألغى العميل ${fmtN(S.t.cancelled)}، ورفض المندوب ${fmtN(S.t.rejected)}`)}</div>
       <div class="lr-duo"><section><h2>توزيع الطلبات</h2><div class="lr-donut">${donut}<div class="lr-leg">${legend}</div></div></section>
       <section><h2>المناديب</h2>${S.agents.length ? S.agents.slice(0, 6).map(a => `<div class="lr-ag"><span>${esc(a.name)}</span><b>${fmtN(a.done)} من ${fmtN(sumAll(a))}</b>${stack(a)}</div>`).join('') : '<div class="lr-empty">لا طلبات مستحقة.</div>'}</section></div>
