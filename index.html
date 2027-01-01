@@ -1491,9 +1491,8 @@ function stockHtml() {
       <div class="stat"><div class="label">دخل منذ الجرد</div><div class="value">${fmtKg(inn)} <small style="font-size:.5em;">كغم</small></div><div class="sub">من الناس ${fmtKg(n.buy)}، موردون ${fmtKg(n.supply)}${Number(n.gift) ? `، تبرع ${fmtKg(n.gift)}` : ''}</div></div>
       <div class="stat"><div class="label">خرج إلى دبي</div><div class="value">${fmtKg(n.out)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${n.ships ? `${fmtN(n.ships)} شحنة منذ الجرد` : 'لا شحنة منذ الجرد'}</div></div>
       <div class="stat"><div class="label">آخر جرد</div><div class="value">${fmtKg(n.base)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtDay(n.day)}، ${esc(n.by)}</div></div></div>
-    ${at ? `<div class="work-bar" aria-hidden="true"><i class="${full ? 'cancelled' : 'done'}" style="flex:${Math.max(Math.min(bal, at), 0)}"></i><i style="flex:${Math.max(at - bal, 0)}; background:#E4DFCF;"></i></div>
-    <p class="hint-inline" style="margin:0 0 12px;">${full ? '' : `باقي ${fmtKg(at - Math.max(bal, 0))} كغم حتى حد الشحن (${tons(at)}).`}${mgr ? ' <button class="cc-miss" data-stock="at" style="color:inherit; font-weight:600;">غيّر الحد</button>' : ''}</p>` : ''}
-    ${full ? `<p class="stock-note" id="stock-full"><b>بلغ المخزن حد الشحن (${tons(at)}).</b> حان طلب سيارة دبي.</p>` : ''}
+    ${at ? `<div class="work-bar" aria-hidden="true"><i class="done" style="flex:${Math.max(Math.min(bal, at), 0)}"></i><i style="flex:${Math.max(at - bal, 0)}; background:#E4DFCF;"></i></div>
+    <p class="hint-inline" style="margin:0 0 12px;">${full ? `<span id="stock-full">في المخزن ما يكفي ${trucks(Math.floor(bal / at))}. حمولة السيارة ${tons(at)}.</span>` : `باقي ${fmtKg(at - Math.max(bal, 0))} كغم لتكتمل حمولة سيارة (${tons(at)}).`}${mgr ? ' <button class="cc-miss" data-stock="at" style="color:inherit; font-weight:600;">غيّر الحمولة</button>' : ''}</p>` : ''}
     ${n.missing ? `<p class="stock-note" id="stock-miss">${fmtN(n.missing)} طلباً منفّذاً بلا وزن منذ الجرد، فالرصيد أقل من الحقيقي.</p>` : ''}
     ${bal < 0 ? '<p class="stock-note">الرصيد تحت الصفر: خرج أكثر مما سُجّل دخوله. راجع الأوزان أو سجّل جرداً جديداً.</p>' : ''}
     ${ships}${counts}</section>`;
@@ -1502,7 +1501,7 @@ function bindStock() {
   document.querySelectorAll('[data-stock]').forEach(b => b.onclick = () => ({ ship: openShip, count: openCount, at: openShipAt })[b.dataset.stock]());
   document.querySelectorAll('[data-ship-fix]').forEach(b => b.onclick = () => openShip(state.stock.ships[+b.dataset.shipFix]));
 }
-// نافذة واحدة للشحنة والجرد وحد الشحن: حقول قليلة، وحفظ واحد
+// نافذة واحدة للشحنة والجرد وحمولة السيارة: حقول قليلة، وحفظ واحد
 function stockForm(title, fields, extra, onSend) {
   const m = openModal(title, `<form novalidate><div class="add-f">${fields}</div><p class="hint-inline" data-hint aria-live="polite" style="margin:10px 0 0; min-height:1.6em;"></p><p class="m-err" role="alert"></p>
     <div class="modal-actions" style="flex-wrap:wrap;"><button class="btn" type="submit" style="flex:2;">حفظ</button>${extra || ''}<button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
@@ -1547,9 +1546,10 @@ function openCount() {
     });
   f.querySelector('[data-hint]').textContent = n ? `لباس يحسب الآن ${fmtKg(n.balance)} كغم. الجرد يُحسب نهاية يومه، ويبدأ الحساب بعده من وزنه.` : 'أول جرد يبدأ منه الحساب. الجرد يُحسب نهاية يومه.';
 }
+const trucks = n => n === 1 ? 'لسيارة واحدة' : n === 2 ? 'لسيارتين' : n <= 10 ? `لـ ${n} سيارات` : `لـ ${n} سيارة`;
 function openShipAt() {
-  stockForm('حد الشحن', `<div class="wide"><label for="sa-kg">يُطلب الشحن إلى دبي عند (كغم)</label><input id="sa-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${state.stock?.ship_at ?? ''}" /></div>`, '',
-    (f, err, send) => { const a = kgIn(f, '#sa-kg', err); if (a !== null) send({ action: 'ship_at', weight: a }, `حد الشحن الآن ${tons(a)}`); });
+  stockForm('حمولة السيارة', `<div class="wide"><label for="sa-kg">كم تحمل سيارة دبي؟ (كغم)</label><input id="sa-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${state.stock?.ship_at ?? ''}" /></div>`, '',
+    (f, err, send) => { const a = kgIn(f, '#sa-kg', err); if (a !== null) send({ action: 'ship_at', weight: a }, `حمولة السيارة الآن ${tons(a)}`); });
 }
 function openDone(r) {
   const done = r.status === DONE, m = openModal(done ? (r.weight_kg == null ? 'الوزن والمبلغ' : 'تصحيح الوزن والمبلغ') : 'تم التنفيذ', `<form novalidate>
