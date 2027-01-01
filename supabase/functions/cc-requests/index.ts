@@ -75,6 +75,7 @@ Deno.serve(async (req: Request) => {
     if (view === "days") return await rpc("cc_days", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "supply") return await rpc("cc_supplies", { p_from: day(params.get("from")) ?? "2000-01-01" }, db);
     if (view === "stock") return await rpc("cc_stock", {}, db);
+    if (view === "ledger") return await rpc("cc_stock_ledger", { p_from: day(params.get("from")), p_to: day(params.get("to")) }, db);
     if (view === "report" && role !== "manager") return reply({ message: "التقرير للمدير فقط" }, 403);
     if (view === "report") return await rpc("cc_report", { p_from: day(params.get("from")), p_to: day(params.get("to")) }, db);
     if (view === "history") return await rpc("cc_history", { p_id: num(params.get("id")) }, db);

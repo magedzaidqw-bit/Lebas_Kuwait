@@ -1480,10 +1480,10 @@ const stockAgain = () => { state.botDaysAt = 0; return document.getElementById('
 function stockHtml() {
   const S = state.stock; if (!S) return '';
   const n = S.now, mgr = state.profile?.role === 'manager', at = Number(S.ship_at) || 0, sm = 'padding:7px 12px; font-size:12px;';
-  const head = `<div class="bot-head"><h2>📦 المخزن</h2><span class="hint-inline">${n ? `محسوب من جرد ${fmtDay(n.day)}` : ''}</span><button class="btn ghost" data-stock="ship" style="${sm}">+ شحنة إلى دبي</button><button class="btn" data-stock="count" style="${sm}">جرد المخزن</button></div>`;
+  const head = `<div class="bot-head"><h2>📦 المخزن</h2><span class="hint-inline">${n ? `محسوب من جرد ${fmtDay(n.day)}` : ''}</span><button class="btn ghost" data-stock="ledger" style="${sm}">كشف المخزن</button><button class="btn ghost" data-stock="ship" style="${sm}">+ شحنة إلى دبي</button><button class="btn" data-stock="count" style="${sm}">جرد المخزن</button></div>`;
   const ships = S.ships.length ? `<details><summary>آخر الشحنات إلى دبي</summary>${S.ships.map((x, i) => `<div class="row-item"><div><div class="name">${fmtKg(x.weight_kg)} كغم</div><div class="sub">${fmtDay(x.day)}${x.note ? `، ${esc(x.note)}` : ''}، سجّلها ${esc(x.by_name)}</div></div><button class="btn ghost" data-ship-fix="${i}" style="padding:6px 11px; font-size:12px;">صحّح</button></div>`).join('')}</details>` : '';
   if (!n) return `<section class="card" id="stock-card" aria-label="المخزن">${head}<p class="stock-note" style="margin:0;">لا رصيد بعد. زِن المخزن مرة واحدة ثم اضغط «جرد المخزن» ليبدأ الحساب.</p>${ships}</section>`;
-  const bal = Number(n.balance), inn = Number(n.buy) + Number(n.supply) + Number(n.gift), full = at && bal >= at;
+  const bal = Number(n.balance), inn = Number(n.buy) + Number(n.supply) + Number(n.gift), full = at && bal > at;
   const counts = `<details><summary>الجرد السابق</summary><table><thead><tr><th>اليوم</th><th>الوزن الفعلي</th><th>المسجَّل قبله</th><th>الفرق</th></tr></thead><tbody>${S.counts.map(c => { const d = c.expected_kg == null ? null : Number(c.weight_kg) - Number(c.expected_kg); return `<tr><td>${fmtDay(c.day)}</td><td>${fmtKg(c.weight_kg)}</td><td>${d === null ? 'أول جرد' : fmtKg(c.expected_kg)}</td><td>${d === null ? '' : `<b style="${d ? 'color:var(--red-ink);' : ''}" dir="ltr">${d > 0 ? '+' : ''}${fmtKg(d)}</b>`}</td></tr>`; }).join('')}</tbody></table></details>`;
   return `<section class="card" id="stock-card" aria-label="المخزن">${head}
     <div class="stat-row" style="margin-bottom:14px;">
@@ -1492,16 +1492,17 @@ function stockHtml() {
       <div class="stat"><div class="label">خرج إلى دبي</div><div class="value">${fmtKg(n.out)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${n.ships ? `${fmtN(n.ships)} شحنة منذ الجرد` : 'لا شحنة منذ الجرد'}</div></div>
       <div class="stat"><div class="label">آخر جرد</div><div class="value">${fmtKg(n.base)} <small style="font-size:.5em;">كغم</small></div><div class="sub">${fmtDay(n.day)}، ${esc(n.by)}</div></div></div>
     ${at ? `<div class="work-bar" aria-hidden="true"><i class="done" style="flex:${Math.max(Math.min(bal, at), 0)}"></i><i style="flex:${Math.max(at - bal, 0)}; background:#E4DFCF;"></i></div>
-    <p class="hint-inline" style="margin:0 0 12px;">${full ? `<span id="stock-full">في المخزن ما يكفي ${trucks(Math.floor(bal / at))}. حمولة السيارة ${tons(at)}.</span>` : `باقي ${fmtKg(at - Math.max(bal, 0))} كغم لتكتمل حمولة سيارة (${tons(at)}).`}${mgr ? ' <button class="cc-miss" data-stock="at" style="color:inherit; font-weight:600;">غيّر الحمولة</button>' : ''}</p>` : ''}
+    <p class="hint-inline" style="margin:0 0 12px;">${full ? '' : `باقي ${fmtKg(at - Math.max(bal, 0))} كغم حتى تنبيه الشحن (${tons(at)}).`}${mgr ? ' <button class="cc-miss" data-stock="at" style="color:inherit; font-weight:600;">غيّر حد التنبيه</button>' : ''}</p>` : ''}
+    ${full ? `<p class="stock-note" id="stock-full"><b>في المخزن أكثر من ${tons(at)}.</b> اشحن إلى دبي. وإن خرجت سيارة ولم تُسجَّل فسجّلها الآن. <button class="btn" data-stock="ship" style="${sm} margin-inline-start:6px;">+ سجّل شحنة</button></p>` : ''}
     ${n.missing ? `<p class="stock-note" id="stock-miss">${fmtN(n.missing)} طلباً منفّذاً بلا وزن منذ الجرد، فالرصيد أقل من الحقيقي.</p>` : ''}
     ${bal < 0 ? '<p class="stock-note">الرصيد تحت الصفر: خرج أكثر مما سُجّل دخوله. راجع الأوزان أو سجّل جرداً جديداً.</p>' : ''}
     ${ships}${counts}</section>`;
 }
 function bindStock() {
-  document.querySelectorAll('[data-stock]').forEach(b => b.onclick = () => ({ ship: openShip, count: openCount, at: openShipAt })[b.dataset.stock]());
+  document.querySelectorAll('[data-stock]').forEach(b => b.onclick = () => ({ ship: openShip, count: openCount, at: openShipAt, ledger: openLedger })[b.dataset.stock]());
   document.querySelectorAll('[data-ship-fix]').forEach(b => b.onclick = () => openShip(state.stock.ships[+b.dataset.shipFix]));
 }
-// نافذة واحدة للشحنة والجرد وحمولة السيارة: حقول قليلة، وحفظ واحد
+// نافذة واحدة للشحنة والجرد وحد تنبيه الشحن: حقول قليلة، وحفظ واحد
 function stockForm(title, fields, extra, onSend) {
   const m = openModal(title, `<form novalidate><div class="add-f">${fields}</div><p class="hint-inline" data-hint aria-live="polite" style="margin:10px 0 0; min-height:1.6em;"></p><p class="m-err" role="alert"></p>
     <div class="modal-actions" style="flex-wrap:wrap;"><button class="btn" type="submit" style="flex:2;">حفظ</button>${extra || ''}<button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div></form>`);
@@ -1546,10 +1547,51 @@ function openCount() {
     });
   f.querySelector('[data-hint]').textContent = n ? `لباس يحسب الآن ${fmtKg(n.balance)} كغم. الجرد يُحسب نهاية يومه، ويبدأ الحساب بعده من وزنه.` : 'أول جرد يبدأ منه الحساب. الجرد يُحسب نهاية يومه.';
 }
-const trucks = n => n === 1 ? 'لسيارة واحدة' : n === 2 ? 'لسيارتين' : n <= 10 ? `لـ ${n} سيارات` : `لـ ${n} سيارة`;
+// كشف المخزن: حركة كل يوم بحسب المصدر والرصيد بعدها، شهراً بشهر. الرصيد يبدأ من آخر جرد، والجرد يضبطه من جديد
+function ledgerData(L) {
+  let bal = L.open == null ? null : Number(L.open); const sum = { buy: 0, gift: 0, ship: 0, miss: 0, sup: {} };
+  const rows = L.rows.map(r => { const kg = Number(r.kg); let what, inn = '', out = '';
+    if (r.k === 'buy') { what = `منازل (${fmtN(r.n)} طلباً${r.miss ? `، ${fmtN(r.miss)} بلا وزن` : ''})`; inn = kg; sum.buy += kg; sum.miss += r.miss; }
+    else if (r.k === 'supply') { what = r.name; inn = kg; sum.sup[r.name] = (sum.sup[r.name] || 0) + kg; }
+    else if (r.k === 'gift') { what = `تبرع، ${r.name}`; inn = kg; sum.gift += kg; }
+    else if (r.k === 'ship') { what = `شحنة إلى دبي${r.note ? `، ${r.note}` : ''}`; out = kg; sum.ship += kg; }
+    else what = `جرد: الوزن الفعلي ${fmtKg(kg)}${r.exp == null ? '' : `، الفرق ${kg - Number(r.exp) > 0 ? '+' : ''}${fmtKg(kg - Number(r.exp))}`}${r.note ? `، ${r.note}` : ''}`;
+    if (r.k === 'count') bal = kg; else if (bal !== null) bal += (inn || 0) - (out || 0);
+    return { d: r.d, what, inn, out, bal, count: r.k === 'count' }; });
+  return { rows, sum, open: L.open == null ? null : Number(L.open), close: bal, inn: sum.buy + sum.gift + Object.values(sum.sup).reduce((a, b) => a + b, 0) };
+}
+function ledgerHtml(D) {
+  const kg = v => v === '' || v === null ? '' : `<span dir="ltr">${fmtKg(v)}</span>`, S = D.sum;
+  const parts = [['منازل', S.buy], ...Object.entries(S.sup).sort((a, b) => b[1] - a[1]), ['تبرعات', S.gift]].filter(x => x[1]);
+  return `<div class="stat-row" style="margin-bottom:12px;">
+      <div class="stat"><div class="label">أول المدة</div><div class="value">${D.open === null ? 'لا جرد قبلها' : kg(D.open)}</div></div>
+      <div class="stat"><div class="label">دخل</div><div class="value" id="lg-in">${kg(D.inn)}</div></div>
+      <div class="stat"><div class="label">خرج إلى دبي</div><div class="value" id="lg-out">${kg(S.ship)}</div></div>
+      <div class="stat"><div class="label">آخر المدة</div><div class="value" id="lg-close">${D.close === null ? '' : kg(D.close)}</div></div></div>
+    ${parts.length ? `<p id="lg-parts" style="margin:0 0 10px;"><b>الداخل بحسب المصدر:</b> ${parts.map(([n, v]) => `${esc(n)} ${fmtKg(v)}`).join('، ')} كغم.</p>` : ''}
+    ${S.miss ? `<p class="stock-note" id="lg-miss">${fmtN(S.miss)} طلباً منفّذاً بلا وزن في هذه المدة، فالداخل أقل من الحقيقي.</p>` : ''}
+    ${D.rows.length ? `<table id="lg-table"><thead><tr><th>اليوم</th><th>البيان</th><th>وارد</th><th>صادر</th><th>الرصيد</th></tr></thead><tbody>${D.rows.map(r => `<tr${r.count ? ' style="font-weight:700;"' : ''}><td>${fmtDay(r.d, { weekday: 'short', day: 'numeric', month: 'numeric' })}</td><td>${esc(r.what)}</td><td>${kg(r.inn)}</td><td>${kg(r.out)}</td><td>${kg(r.bal)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint-inline" id="lg-empty">لا حركة مسجّلة في هذا الشهر.</p>'}`;
+}
+function openLedger() {
+  const today = todayStr(), m = openModal('كشف المخزن', `<div style="display:flex; gap:10px; align-items:end; margin-bottom:14px;"><div style="flex:1;"><label for="lg-month">الشهر</label><input type="month" id="lg-month" max="${today.slice(0, 7)}" value="${today.slice(0, 7)}" /></div><button class="btn ghost" type="button" id="lg-print" disabled>🖨 طباعة أو PDF</button></div>
+    <div id="lg-body" aria-live="polite"><p class="hint-inline">جارٍ التحميل…</p></div><div class="modal-actions"><button class="btn ghost" type="button" data-close style="flex:1;">إغلاق</button></div>`);
+  m.el.querySelector('.modal').style.maxWidth = '760px';
+  const q = s => m.el.querySelector(s); let cur = null;
+  const load = async () => {
+    const mo = q('#lg-month').value; if (!/^\d{4}-\d{2}$/.test(mo)) return;
+    const from = `${mo}-01`, end = new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5), 0)).toISOString().slice(0, 10), to = end > today ? today : end;
+    q('#lg-print').disabled = true; q('#lg-body').innerHTML = '<p class="hint-inline">جارٍ التحميل…</p>';
+    const { data, error } = await botRequests(`view=ledger&from=${from}&to=${to}`);
+    if (!m.el.isConnected || q('#lg-month').value !== mo) return;
+    if (error) { q('#lg-body').innerHTML = `<p class="m-err" role="alert">${esc(error.message)}</p>`; return; }
+    cur = { D: ledgerData(data), from, to }; q('#lg-body').innerHTML = ledgerHtml(cur.D); q('#lg-print').disabled = false;
+  };
+  q('#lg-month').onchange = load; load();
+  q('#lg-print').onclick = () => { const long = d => fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' }); LebasReport.print({ title: 'كشف المخزن', sub: `من ${long(cur.from)} إلى ${long(cur.to)}`, by: printedBy(), internal: true, meta: [], body: ledgerHtml(cur.D) }); };
+}
 function openShipAt() {
-  stockForm('حمولة السيارة', `<div class="wide"><label for="sa-kg">كم تحمل سيارة دبي؟ (كغم)</label><input id="sa-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${state.stock?.ship_at ?? ''}" /></div>`, '',
-    (f, err, send) => { const a = kgIn(f, '#sa-kg', err); if (a !== null) send({ action: 'ship_at', weight: a }, `حمولة السيارة الآن ${tons(a)}`); });
+  stockForm('حد تنبيه الشحن', `<div class="wide"><label for="sa-kg">نبّهني إلى الشحن إذا تجاوز المخزن (كغم)</label><input id="sa-kg" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="9" value="${state.stock?.ship_at ?? ''}" /></div>`, '',
+    (f, err, send) => { const a = kgIn(f, '#sa-kg', err); if (a !== null) send({ action: 'ship_at', weight: a }, `ينبّه لباس إلى الشحن بعد ${tons(a)}`); });
 }
 function openDone(r) {
   const done = r.status === DONE, m = openModal(done ? (r.weight_kg == null ? 'الوزن والمبلغ' : 'تصحيح الوزن والمبلغ') : 'تم التنفيذ', `<form novalidate>
